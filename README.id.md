@@ -13,6 +13,8 @@
 
 **Unduh:** Ambil `DeskMates-Setup-0.3.1.exe` dari [Releases](https://github.com/eremes81/deskmates/releases), lalu jalankan. Aplikasi ini berjalan di Windows 10 · 11 (.NET Framework 4.x sudah tersedia bawaan).
 
+**📚 Buku penulis:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) (BOOKK, bahasa Korea) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, bahasa Korea). Rinciannya ada di “Buku penulis” di bawah.
+
 Widget Windows yang menampilkan status sesi Claude Code dan Codex sebagai karakter SD yang duduk di meja. Saat sesi bekerja, karakternya menatap laptop; saat selesai, ia mengangkat tangan; saat beristirahat, ia memejamkan mata. Berangkat dari prototipe pertama 0.1 yang dibuat dengan Codex, ada lima hal yang diubah. 0.2 mencakup tiga hal pertama, 0.3 menambahkan 12 karakter serta penempatan acak, dan 0.3.1 menambahkan pilihan bahasa.
 
 | Perubahan | Isi |
@@ -88,6 +90,13 @@ Widget ini hanya membaca file lokal, tidak mengirim apa pun lewat jaringan, dan 
 - `tools/check_translations.py`: memeriksa apakah 6 README terjemahan mempertahankan struktur naskah asli (kode sebaris · tautan · tabel · daftar · angka). Saat README diubah, ubah juga terjemahannya lalu jalankan pemeriksaan ini.
 
 Jalankan `pwsh -File .\build.ps1` untuk membuat aplikasi dan file instalasi di `dist\`. Tambahkan `-Test` untuk sekaligus menjalankan uji regresi dan uji jendela. Perintah diagnostiknya adalah `DeskMates.exe --diagnose <파일>`, `--locate <pid> <파일> [세션 이름]`, dan `--snapshot <파일> [책상 수]`.
+
+## Buku penulis
+
+| Buku | Isi |
+| --- | --- |
+| 📖 *AI dan Claude Code untuk Praktik Game Design* (naskah asli bahasa Korea 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』, BOOKK, 2026) | Buku tentang cara memakai AI dan Claude Code dalam pekerjaan desain game sehari-hari, disusun dari kasus kerja nyata. Edisi bahasa Indonesia dapat dibaca gratis di [GitHub](https://github.com/eremes81/game-design-ai-practice-id). Naskah asli bahasa Korea: [buku cetak](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) · [e-book PDF](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb) (BOOKK) · [e-book YES24](https://www.yes24.com/product/goods/192113087) |
+| 📕 『직장인을 위한 AI 업무 설계의 기술』 (Hanbit Media, 2026, bahasa Korea) | Buku tentang merancang pekerjaan dengan bantuan AI untuk pekerja kantoran yang bukan pengembang. Beli: [YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## Lisensi
 

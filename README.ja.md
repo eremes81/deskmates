@@ -13,6 +13,8 @@
 
 **ダウンロード：** [Releases](https://github.com/eremes81/deskmates/releases) から `DeskMates-Setup-0.3.1.exe` を入手して実行します。Windows 10・11（.NET Framework 4.x は標準搭載）で動作します。
 
+**📚 著者の本：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)（BOOKK、韓国語）・[『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media、YES24、韓国語）。詳しくは下の「著者の本」にあります。
+
 Claude Code と Codex のセッションの状態を、机に座った SD キャラクターで見せる Windows ウィジェットです。作業中はノートパソコンを見て、終わると手を挙げ、休んでいるときは目を閉じます。Codex で作った最初の試作版 0.1 をもとに、五つの点を変えました。0.2 は最初の三つまでで、0.3 でキャラクター 12 人とランダム割り当てを、0.3.1 で言語の選択を加えました。
 
 | 変更点 | 内容 |
@@ -88,6 +90,13 @@ Claude Code と Codex のセッションの状態を、机に座った SD キャ
 - `tools/check_translations.py`：翻訳版 README 6 本が原文と同じ構造（インラインコード・リンク・表・リスト・数値）かを照合します。README を直したら翻訳版も一緒に直し、この検査を実行します。
 
 `pwsh -File .\build.ps1` で `dist\` にアプリとインストーラーを作ります。`-Test` を付けると、回帰テストとウィンドウ検査も一緒に実行します。診断コマンドは `DeskMates.exe --diagnose <파일>`、`--locate <pid> <파일> [세션 이름]`、`--snapshot <파일> [책상 수]` です。
+
+## 著者の本
+
+| 本 | 内容 |
+| --- | --- |
+| 📖 『ゲームプランナーのための AI 実務ワークフロー』（韓国語原書『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』、BOOKK、2026） | ゲーム企画の実務で AI と Claude Code を使う方法を、実際の業務事例でまとめた本です。日本語版の全文は [GitHub](https://github.com/eremes81/game-design-ai-practice-ja) で無料で読めます。韓国語原書：[紙の本](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)・[PDF 電子書籍](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)（BOOKK）・[YES24 電子書籍](https://www.yes24.com/product/goods/192113087) |
+| 📕 『직장인을 위한 AI 업무 설계의 기술』（Hanbit Media、2026、韓国語） | 開発者ではない会社員のための、AI を使った業務設計の本です。購入：[YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## ライセンス
 
