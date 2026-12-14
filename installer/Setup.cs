@@ -11,9 +11,9 @@ using DeskMates;
 
 [assembly: AssemblyTitle("DeskMates Setup")]
 [assembly: AssemblyProduct("작은 작업실 · DeskMates")]
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyFileVersion("0.3.1.0")]
-[assembly: AssemblyInformationalVersion("0.3.1")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.3.2.0")]
+[assembly: AssemblyInformationalVersion("0.3.2")]
 
 namespace DeskMatesSetup {
     // Per-user installer: no administrator rights, nothing outside the user's profile and HKCU.
@@ -22,7 +22,7 @@ namespace DeskMatesSetup {
     //   Uninstall.exe /uninstall [/quiet]  (the installer copies itself as Uninstall.exe)
     //   --test-root <dir>                  redirect every location for automated checks
     static class Setup {
-        const string ExeName = "DeskMates.exe", UninstallerName = "Uninstall.exe", Version = "0.3.1", KeyName = "DeskMates";
+        const string ExeName = "DeskMates.exe", UninstallerName = "Uninstall.exe", Version = "0.3.2", KeyName = "DeskMates";
         static string programs, startMenu, desktop, startup, uninstallRoot, settingsKey, testRoot;
         static bool quiet;
 

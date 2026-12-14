@@ -10,9 +10,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("작은 작업실 · DeskMates")]
 [assembly: AssemblyDescription("Claude Code와 Codex 세션 상태를 책상에 앉은 캐릭터로 보여 주는 위젯")]
 [assembly: AssemblyProduct("작은 작업실 · DeskMates")]
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyFileVersion("0.3.1.0")]
-[assembly: AssemblyInformationalVersion("0.3.1")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.3.2.0")]
+[assembly: AssemblyInformationalVersion("0.3.2")]
 
 namespace DeskMates {
     public static class Program {

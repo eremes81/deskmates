@@ -1,4 +1,4 @@
-# 작은 작업실 · DeskMates 0.3.1
+# 작은 작업실 · DeskMates 0.3.2
 
 **🌐 语言：** [한국어 — 原文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · **简体中文** · [繁體中文](README.zh-Hant.md)
 
@@ -11,19 +11,20 @@
 
 ![DeskMates 界面](docs/screenshot.png)
 
-**下载：** 从 [Releases](https://github.com/eremes81/deskmates/releases) 下载 `DeskMates-Setup-0.3.1.exe` 并运行。可在 Windows 10 · 11（已内置 .NET Framework 4.x）上运行。
+**下载：** 从 [Releases](https://github.com/eremes81/deskmates/releases) 下载 `DeskMates-Setup-0.3.2.exe` 并运行。可在 Windows 10 · 11（已内置 .NET Framework 4.x）上运行。
 
 **📚 作者的书：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087)（YES24 电子书，韩文）· [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media，YES24，韩文）。详见下方“作者的书”。
 
-这是一个 Windows 小组件，用坐在书桌前的 SD 角色来显示 Claude Code 和 Codex 会话的状态。会话工作时，角色看着笔记本电脑；完成时举起一只手；休息时闭上眼睛。以用 Codex 做出的第一个原型 0.1 为基础，改动了五个地方。0.2 包含前三项，0.3 加入了 12 个角色和随机分配，0.3.1 又加入了语言选择。
+这是一个 Windows 小组件，用坐在书桌前的 SD 角色来显示 Claude Code 和 Codex 会话的状态。会话工作时，角色看着笔记本电脑；完成时举起一只手；休息时闭上眼睛。当 Claude Code 询问能否使用工具时，角色会举起文件挥动。以用 Codex 做出的第一个原型 0.1 为基础，改动了六个地方。0.2 包含前三项，0.3 加入了 12 个角色和随机分配，0.3.1 加入了语言选择，0.3.2 又加入了请求许可的姿势。
 
 | 改动 | 内容 |
 | --- | --- |
-| 可安装的应用 | 只需一个 `dist\DeskMates-Setup-0.3.1.exe` 即可安装。图片已嵌入可执行文件，因此不需要 `assets` 文件夹。 |
+| 可安装的应用 | 只需一个 `dist\DeskMates-Setup-0.3.2.exe` 即可安装。图片已嵌入可执行文件，因此不需要 `assets` 文件夹。 |
 | 拖动两侧边缘调整人数 | 拖动窗口的左侧或右侧边缘，书桌会一张一张地增加或减少。最少 3 人，最多为屏幕宽度能放下的数量（Full HD 下为 8 人，缩小视图下为 10 人）。也可以用 `Ctrl` + `+` / `-` 调整。 |
 | 点击跳转到会话 | 在“实际会话”中点击角色，即可跳转到该会话。具体行为见下表。 |
 | 12 个角色 · 随机分配 (0.3) | 从 4 个增加到 12 个。新会话出现时，会从当前不在屏幕上的角色中随机挑选一个。只有 12 个角色全部在用时才会重复，角色一旦确定，在应用运行期间保持不变。“动作预览”每次打开时也会重新打乱。生成记录见 `ART_PROMPTS.md`。 |
 | 语言选择 (0.3.1) | 安装时从 7 种语言（한국어 · English · 日本語 · ไทย · Bahasa Indonesia · 简体中文 · 繁體中文）中选择。一开始会选中 Windows 的显示语言。安装后，右键点击窗口 → “语言 (Language)”即可更改。开始菜单中的名称也随语言变化：韩文为“작은 작업실”，其他语言为“DeskMates”。 |
+| 请求许可的姿势 (0.3.2) | Claude Code 弹出询问能否使用工具的许可确认窗口时，该会话的角色会用双手举起文件挥动，对话气泡也会变成“请求许可”。如果是提问窗口，角色会举手并显示“?”。这两种状态都会坐在其他会话前面的位置。 |
 
 ## 界面
 
@@ -33,9 +34,13 @@
 | --- | --- |
 | ![缩小视图](docs/screenshot-compact.png) | ![3 人宽度](docs/screenshot-3desks.png) |
 
-12 个角色与三种姿势（工作中 · 完成时举手 · 休息中）：
+12 个角色与五格（工作中 · 完成时举手 · 休息中 · 请求许可的两个画面）：
 
 ![12 个角色](docs/characters.png)
+
+请求许可的姿势每 0.54 秒在两个画面之间切换：
+
+![请求许可](docs/permission.gif)
 
 安装窗口（在顶部选择语言）：
 
@@ -43,13 +48,13 @@
 
 ## 安装与卸载
 
-- 运行 `DeskMates-Setup-0.3.1.exe`，点击“安装”。无需管理员权限，只安装到当前用户账户。
+- 运行 `DeskMates-Setup-0.3.2.exe`，点击“安装”。无需管理员权限，只安装到当前用户账户。
   - 在顶部选择语言。选择后安装窗口会立即切换为该语言，小组件也会以该语言打开。
   - 安装位置：`%LOCALAPPDATA%\Programs\DeskMates`
   - 一定会创建开始菜单快捷方式“DeskMates”（韩文为“작은 작업실”）。桌面快捷方式和“Windows 启动时自动运行”可以自行选择。
   - 如果有正在运行的 DeskMates（包括旧版本），会先询问是否关闭。两个版本不会同时运行。
 - 卸载：Windows 设置 → 应用 → 已安装的应用 → “DeskMates”（韩文为“작은 작업실 (DeskMates)”） → 卸载。会删除快捷方式、程序文件夹和设置（`HKCU\Software\DeskMates`）。
-- 如果已安装旧版本，会覆盖同一文件夹并升级到 0.3.1。重新安装时也会覆盖，桌面快捷方式与自动运行的选项会以当前状态作为默认值。
+- 如果已安装旧版本，会覆盖同一文件夹并升级到 0.3.2。重新安装时也会覆盖，桌面快捷方式与自动运行的选项会以当前状态作为默认值。
 - 由于可执行文件没有签名，从网上或聊天软件收到的文件可能会被 Windows SmartScreen 警告。请点击“更多信息 → 仍要运行”继续。
 
 ## 点击后会去哪里
@@ -67,26 +72,28 @@
 
 人数、窗口位置、缩小视图、“置顶”和语言保存在 `HKCU\Software\DeskMates` 中，下次启动时原样恢复。如果保存的位置在当前连接的显示器之外，窗口会移到右下角。应用已在运行时，再从开始菜单启动不会新开一个，而是把已显示的窗口带到最前。
 
-## 实际检测范围（与 0.1 相同）
+## 实际检测范围
 
 | 对象 | 读取的资料 | 可显示的状态 |
 | --- | --- | --- |
-| Claude Code | `~/.claude/sessions/*.json`、该会话的项目日志 | 核对正在运行的进程及其启动时间后，显示工作中 / 完成 / 等待。 |
+| Claude Code | `~/.claude/sessions/*.json`、该会话的项目日志 | 核对正在运行的进程及其启动时间后，显示工作中 / 完成 / 等待。从 0.3.2 起，许可确认窗口显示为“请求许可”，提问窗口显示为“等待输入”。 |
 | Codex | `~/.codex/sessions/**/*.jsonl`、`session_index.jsonl` | 从最近 48 小时内变更的最多 48 个日志中读取任务开始 / 完成 / 中断 / 输入请求。 |
 
-只读取本地文件，不通过网络发送任何内容，也不会修改 Claude · Codex 的设置和日志。跳转功能也只是把窗口带到最前或打开 Codex 地址，不会向会话发送输入。等待批准的状态目前仍只在“动作预览”中显示。
+只读取本地文件，不通过网络发送任何内容，也不会修改 Claude · Codex 的设置和日志。跳转功能也只是把窗口带到最前或打开 Codex 地址，不会向会话发送输入。目前还不检测 Codex 的批准请求。
 
 ## 文件与开发
 
-- `src/Monitor.cs`：状态判定与只读日志收集。0.2 中加入了 Claude 会话的进程号 · 会话名 · 启动位置。
+- `src/Monitor.cs`：状态判定与只读日志收集。0.2 中加入了 Claude 会话的进程号 · 会话名 · 启动位置。0.3.2 中加入了 Claude 的请求许可与等待回答。
 - `src/Window.cs`：小组件界面。两侧拖动（用窗口消息 `WM_NCHITTEST` · `WM_SIZING` 对齐到整张书桌）、森林背景左右镜像拼接、点击跳转、窗口测试（`--ui-test`）。
 - `src/Navigator.cs`：查找会话窗口并切换过去。按控制台所属窗口 → 父进程的窗口 → 标题匹配的终端窗口的顺序查找。
 - `src/Settings.cs`：保存窗口设置。
 - `src/L10n.cs`、`assets/strings.json`：7 种语言的界面文字。所有文字都集中在 `assets/strings.json` 这一个文件中，同时放入应用和安装程序。要增加语言，就在这个文件里补上对应条目。
-- `src/Tests.cs`：50 个回归测试（0.1 的 22 个 + 0.2 的座位计算 · Codex 地址 · 会话信息 13 个 + 0.3 的随机分配 5 个 + 0.3.1 的翻译 10 个）。
+- `src/Tests.cs`：60 个回归测试（0.1 的 22 个 + 0.2 的座位计算 · Codex 地址 · 会话信息 13 个 + 0.3 的随机分配 5 个 + 0.3.1 的翻译 10 个 + 0.3.2 的请求许可 10 个）。
 - `installer/Setup.cs`、`installer/app.manifest`：安装与卸载程序。清单文件可防止 Windows 因文件名中的“Setup”而要求管理员权限。
 - `tools/make_icon.ps1`：从举手的银发角色那一格生成 `assets/app.ico`（用 Windows PowerShell 5.1 运行）。
 - `tools/compose_atlas.py`：把原有的 4 人图集（`assets/characters_base4.png`）与新的 4 × 3 图集按书桌位置对齐，合成为一张（`assets/characters.png`）。应用根据图集宽度计算角色数量。
+- `tools/add_rows.py`：把新画的 4 × 3 图集中选出的行，作为图集的第 4 · 5 行（请求许可的两个画面）加上。每个角色都按其原有三格的书桌大小与位置对齐，所以换姿势时书桌不会移动。
+- `tools/make_docs_pictures.py`：用图集生成 `docs/characters.png`（所有姿势）和 `docs/permission.gif`（请求许可的动作）。
 - `tools/check_translations.py`：核对 6 个翻译版 README 是否与原文结构一致（行内代码 · 链接 · 表格 · 列表 · 数字）。修改 README 时，请同时修改翻译版并运行此检查。
 
 用 `pwsh -File .\build.ps1` 在 `dist\` 中生成应用和安装程序。加上 `-Test` 会同时运行回归测试和窗口测试。诊断命令为 `DeskMates.exe --diagnose <파일>`、`--locate <pid> <파일> [세션 이름]`、`--snapshot <파일> [책상 수]`。

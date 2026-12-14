@@ -14,6 +14,8 @@ namespace DeskMates {
         // Layout is drawn in logical pixels. One desk = 220 wide; the scene keeps a 20 px margin on each side.
         // 4 desks = 920, the 0.1 size. Dragging the left or right edge snaps the width to whole desks.
         public const int SlotWidth = 220, SceneMargin = 20, MinSlots = 3, MaxSlotsCap = 12, BaseWidth = 920;
+        // Sprite sheet rows: work, raised hand, rest, then (0.3.2) the permission request in two frames.
+        public const int AtlasRows = 5, RowWork = 0, RowHand = 1, RowRest = 2, RowPermission = 3;
         const float CompactScale = 0.8f;
 
         readonly Monitor monitor;
@@ -36,7 +38,7 @@ namespace DeskMates {
         readonly List<Font> retiredFonts=new List<Font>(); // fonts replaced by a language change, freed with the window
         ContextMenuStrip menu;
         bool preview, compact, scanning, resourcesDisposed, offscreenTest;
-        int page, selected, frame, slots=4, characters=4; // characters = columns in the sprite sheet (3 rows: work, raised hand, rest)
+        int page, selected, frame, slots=4, characters=4; // characters = columns in the sprite sheet (AtlasRows rows)
         string selectedKey="", notice="";
         DateTime noticeUntil=DateTime.MinValue;
         float scale=1;
@@ -55,6 +57,15 @@ namespace DeskMates {
             var a=Enumerable.Range(0,count).ToArray();
             for(int i=a.Length-1;i>0;i--) { int j=rng.Next(i+1); int t=a[i]; a[i]=a[j]; a[j]=t; }
             return a;
+        }
+        public static int CharacterCount(int sheetWidth,int sheetHeight) { return Math.Max(1,(int)Math.Round(sheetWidth/(sheetHeight/(float)AtlasRows))); }
+        // Which sheet row a state is drawn from. The permission request swaps its two frames about twice a second
+        // (the paper is held up, then raised), and stays on the first frame when Windows animations are turned off.
+        public static int RowFor(Phase state,int frame,int identity,bool animate) {
+            if(state==Phase.Approval) return RowPermission+(animate && ((frame/6+identity)%2==1)?1:0);
+            if(state==Phase.Done || state==Phase.NeedsInput) return RowHand;
+            if(state==Phase.Idle || state==Phase.Interrupted) return RowRest;
+            return RowWork;
         }
         public static int LogicalWidthFor(int desks) { return SceneMargin*2+desks*SlotWidth; }
         public static int SlotsForWidth(int pixels,float zoom,int max) {
@@ -85,7 +96,7 @@ namespace DeskMates {
             seamless.SetWrapMode(WrapMode.TileFlipXY);
             forest=LoadAsset("forest.png");
             atlas=LoadAsset("characters.png");
-            characters=Math.Max(1,(int)Math.Round(atlas.Width/(atlas.Height/3f)));
+            characters=CharacterCount(atlas.Width,atlas.Height);
             demoFaces=Shuffled(random,characters);
             mode=AddButton(L10n.T("ui.mode.preview"),()=>{ preview=!preview; if(preview) demoFaces=Shuffled(random,characters); page=selected=0; selectedKey=""; UpdateButtons(); Invalidate(); });
             pin=AddButton(L10n.T("ui.pin.on"),()=>{ TopMost=!TopMost; UpdateButtons(); Remember(); });
@@ -399,17 +410,18 @@ namespace DeskMates {
             using(var b=new SolidBrush(Color.FromArgb(255,250,240))) g.FillPolygon(b,new []{new PointF(x+101,bubbleY+32),new PointF(x+112,bubbleY+42),new PointF(x+119,bubbleY+32)});
             using(var b=new SolidBrush(accent)) g.FillEllipse(b,x+31,bubbleY+13,7,7);
             TextAt(g,s.Provider+" · "+Label(s.State),x+45,bubbleY+6,148,24,12,accent,FontStyle.Bold,true);
-            int row=s.State==Phase.Done || s.State==Phase.NeedsInput || s.State==Phase.Approval ? 1 : s.State==Phase.Idle || s.State==Phase.Interrupted ? 2 : 0;
-            float sw=atlas.Width/(float)characters,sh=atlas.Height/3f;
+            int row=RowFor(s.State,frame,identity,SystemInformation.IsMenuAnimationEnabled);
+            float sw=atlas.Width/(float)characters,sh=atlas.Height/(float)AtlasRows;
             RectangleF src=new RectangleF(identity*sw,row*sh,sw,sh);
             float bounce=s.State==Phase.Working && SystemInformation.IsMenuAnimationEnabled?(float)Math.Sin(frame*.65+identity)*.8f:0;
             RectangleF dest=new RectangleF(x+3,115+bounce,214,214);
             g.DrawImage(atlas,dest,src,GraphicsUnit.Pixel);
-            if(s.State==Phase.Done || s.State==Phase.Approval || s.State==Phase.NeedsInput) {
+            // While the paper is raised beside the face the badge would cover it, so the "!" shows on the other frame only.
+            if(s.State==Phase.Done || (s.State==Phase.Approval && row==RowPermission) || s.State==Phase.NeedsInput) {
                 float badgeY=192+(s.State==Phase.Done?0:(float)Math.Sin(frame*.18)*2);
                 using(var b=new SolidBrush(Color.FromArgb(255,250,240))) g.FillEllipse(b,x+180,badgeY,27,27);
                 if(s.State==Phase.Done) { using(var p=new Pen(accent,3)) { p.StartCap=p.EndCap=LineCap.Round; g.DrawLines(p,new[]{new PointF(x+187,badgeY+13),new PointF(x+192,badgeY+18),new PointF(x+200,badgeY+9)}); } }
-                else TextAt(g,"!",x+181,badgeY+1,26,25,20,accent,FontStyle.Bold,true);
+                else TextAt(g,s.State==Phase.NeedsInput?"?":"!",x+181,badgeY+1,26,25,20,accent,FontStyle.Bold,true);
             }
             if(s.State==Phase.Working) {
                 for(int i=0;i<3;i++) using(var b=new SolidBrush((frame/4)%3==i?Color.FromArgb(227,245,255):Color.FromArgb(85,185,224,244))) g.FillEllipse(b,x+91+i*12,314,4,4);
@@ -480,6 +492,34 @@ namespace DeskMates {
                 w.Snapshot(pictures+"-3desks-page2.png");
                 w.Close();
             }
+            // 0.3.2: a live Claude session whose registry says a permission prompt is open sits in the permission pose,
+            // and the two frames alternate. The registry is a fixture in a test folder that points at this test process.
+            string fixture=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(report)),"ui-fixture-"+Guid.NewGuid().ToString("N"));
+            string claudeDir=Path.Combine(fixture,"claude"), codexDir=Path.Combine(fixture,"codex");
+            Directory.CreateDirectory(Path.Combine(claudeDir,"sessions")); Directory.CreateDirectory(codexDir);
+            using(var me=System.Diagnostics.Process.GetCurrentProcess())
+                File.WriteAllText(Path.Combine(claudeDir,"sessions",me.Id+".json"),"{\"pid\":"+me.Id+",\"sessionId\":\"ui-permission\",\"cwd\":\"C:\\\\work\\\\demo\",\"procStart\":\""+me.StartTime.ToUniversalTime().ToFileTimeUtc()+"\",\"status\":\"waiting\",\"waitingFor\":\"permission prompt\"}",new System.Text.UTF8Encoding(false));
+            using(var w=new StudioWindow(new Monitor(codexDir,claudeDir),false,new Settings(),false)) {
+                w.offscreenTest=true; w.ShowInTaskbar=false; w.Location=new Point(-6000,-6000);
+                w.Show(); w.Location=new Point(-6000,-6000);
+                DateTime until=DateTime.UtcNow.AddSeconds(10);
+                while((w.live.Count==0 || w.scanning) && DateTime.UtcNow<until) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
+                w.animation.Stop(); Application.DoEvents();
+                check(w.live.Count==1 && w.live[0].State==Phase.Approval,"Live Claude permission prompt reaches the desk as a permission request");
+                Func<string,Bitmap> shot=path=>{ w.Invalidate(); Application.DoEvents(); var b=new Bitmap(w.Width,w.Height); w.DrawToBitmap(b,new Rectangle(0,0,w.Width,w.Height)); b.Save(path,ImageFormat.Png); return b; };
+                int face; w.identities.TryGetValue(w.live.Count>0?w.live[0].Key:"",out face);
+                w.frame=6*face; // RowFor adds the identity, so this frame shows the first permission frame
+                using(var first=shot(pictures+"-permission-1.png")) {
+                    w.frame=6*face+6;
+                    using(var second=shot(pictures+"-permission-2.png")) {
+                        bool differ=false;
+                        for(int y=w.Px(115);y<w.Px(329) && !differ;y+=2) for(int x=w.Px(SceneMargin);x<w.Px(SceneMargin+SlotWidth) && !differ;x+=2) differ=first.GetPixel(x,y)!=second.GetPixel(x,y);
+                        check(differ==SystemInformation.IsMenuAnimationEnabled,"Permission request alternates its two frames"+(SystemInformation.IsMenuAnimationEnabled?"":" (animations are off: holds one frame)"));
+                    }
+                }
+                w.Close();
+            }
+            try { Directory.Delete(fixture,true); } catch(IOException) { } catch(UnauthorizedAccessException) { }
             lines.Add("TOTAL "+(lines.Count-failed)+" passed, "+failed+" failed");
             File.WriteAllLines(report,lines,System.Text.Encoding.UTF8);
             return failed==0?0:1;

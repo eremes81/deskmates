@@ -1,5 +1,5 @@
 # Builds assets\app.ico from the waving silver-haired character in assets\characters.png.
-# Sheet = 4 columns x 3 rows. Column 1 (0-based) = silver hair, row 1 = waving pose.
+# Sheet = one column per character x 5 rows (0.3.2). Column 1 (0-based) = silver hair, row 1 = waving pose.
 param(
     [string]$Sheet = (Join-Path $PSScriptRoot '..\assets\characters.png'),
     [string]$Out = (Join-Path $PSScriptRoot '..\assets\app.ico')

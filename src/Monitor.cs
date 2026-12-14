@@ -202,6 +202,13 @@ namespace DeskMates {
                         s.Evidence=L10n.T("ev.claude_idle");
                     } else if(status=="busy" || status=="working" || status=="running") {
                         s.State=Phase.Working; s.Evidence=L10n.F("ev.claude_status",status);
+                    } else if(status=="waiting") {
+                        // 0.3.2: Claude Code writes status "waiting" with a fixed reason while its prompt is open
+                        // (measured with Claude Code 2.1.346): "permission prompt" = allow/deny a tool, "input needed" = a question.
+                        string reason=Json.Text(registry,"waitingFor");
+                        if(reason=="permission prompt") { s.State=Phase.Approval; s.Evidence=L10n.T("ev.claude_permission"); }
+                        else if(reason=="input needed") { s.State=Phase.NeedsInput; s.Evidence=L10n.T("ev.claude_input"); }
+                        else { s.State=Phase.NeedsInput; s.Evidence=L10n.F("ev.claude_waiting",reason.Length>0?reason:status); }
                     } else {
                         s.State=Phase.Unknown; s.Evidence=L10n.F("ev.claude_unknown",status);
                     }
@@ -222,8 +229,9 @@ namespace DeskMates {
             return new List<Session> {
                 new Session { Id="demo-1",Provider="Claude",Title=L10n.T("demo.title.1"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence") },
                 new Session { Id="demo-2",Provider="Codex",Title=L10n.T("demo.title.2"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence") },
-                new Session { Id="demo-3",Provider="Claude",Title=L10n.T("demo.title.3"),State=Phase.Idle,Demo=true,Evidence=L10n.T("demo.evidence") },
-                new Session { Id="demo-4",Provider="Codex",Title=L10n.T("demo.title.4"),State=Phase.Approval,Demo=true,Evidence=L10n.T("demo.evidence_approval") },
+                new Session { Id="demo-3",Provider="Codex",Title=L10n.T("demo.title.3"),State=Phase.Idle,Demo=true,Evidence=L10n.T("demo.evidence") },
+                // Only Claude Code permission prompts are detected (0.3.2), so the permission preview is a Claude session.
+                new Session { Id="demo-4",Provider="Claude",Title=L10n.T("demo.title.4"),State=Phase.Approval,Demo=true,Evidence=L10n.T("demo.evidence_approval") },
                 new Session { Id="demo-5",Provider="Claude",Title=L10n.T("demo.title.5"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence") },
                 new Session { Id="demo-6",Provider="Codex",Title=L10n.T("demo.title.6"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence") }
             };

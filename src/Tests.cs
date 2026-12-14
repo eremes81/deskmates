@@ -66,6 +66,20 @@ namespace DeskMates {
                 File.WriteAllText(Path.Combine(registryDir,me.Id+".json"),"{\"pid\":"+me.Id+",\"sessionId\":\"fixture-claude\",\"cwd\":\"C:\\\\work\\\\demo\",\"procStart\":\""+me.StartTime.ToUniversalTime().ToFileTimeUtc()+"\",\"name\":\"테스트 이름\",\"entrypoint\":\"cli\",\"status\":\"idle\"}",new UTF8Encoding(false));
                 var found=new Monitor(codex,claude).Scan(DateTime.UtcNow).FirstOrDefault(x=>x.Provider=="Claude");
                 Check(found!=null && found.Pid==me.Id && found.Name=="테스트 이름" && found.Entrypoint=="cli" && found.LiveProcess,"Claude registry fields reach the session");
+                // 0.3.2: an open permission prompt or question is written as status "waiting" with a reason.
+                Func<string,Session> waiting=reason=>{
+                    File.WriteAllText(Path.Combine(registryDir,me.Id+".json"),"{\"pid\":"+me.Id+",\"sessionId\":\"fixture-claude\",\"cwd\":\"C:\\\\work\\\\demo\",\"procStart\":\""+me.StartTime.ToUniversalTime().ToFileTimeUtc()+"\",\"status\":\"waiting\""+(reason==null?"":",\"waitingFor\":\""+reason+"\"")+"}",new UTF8Encoding(false));
+                    return new Monitor(codex,claude).Scan(DateTime.UtcNow).FirstOrDefault(x=>x.Provider=="Claude");
+                };
+                var asked=waiting("permission prompt");
+                Check(asked!=null && asked.State==Phase.Approval && asked.Evidence==L10n.T("ev.claude_permission"),"Claude permission prompt becomes the permission request state");
+                var question=waiting("input needed");
+                Check(question!=null && question.State==Phase.NeedsInput && question.Evidence==L10n.T("ev.claude_input"),"Claude question waits for input, not permission");
+                var other=waiting("something new");
+                Check(other!=null && other.State==Phase.NeedsInput && other.Evidence.Contains("something new"),"An unknown waiting reason still asks for the user and shows the reason");
+                var bare=waiting(null);
+                Check(bare!=null && bare.State==Phase.NeedsInput,"Waiting without a reason asks for the user");
+                Check(Monitor.Rank(Phase.Approval)<Monitor.Rank(Phase.Working),"Permission requests come first on the desks");
             }
             Check(Navigator.Open(new Session { Provider="Claude",Demo=true })=="","Preview sessions never navigate");
             Check(Navigator.Open(new Session { Provider="Claude",Pid=0 }).Length>0,"Missing Claude pid gives a message instead of a jump");
@@ -79,6 +93,15 @@ namespace DeskMates {
             Check(reached.Count==12,"Random choice reaches every character");
             var firsts=new HashSet<int>(); for(int i=0;i<40;i++) firsts.Add(StudioWindow.PickCharacter(new Random(1000+i),12,new HashSet<int>()));
             Check(firsts.Count>=6,"Different runs start with different characters");
+            Check(StudioWindow.RowFor(Phase.Approval,0,0,true)==3 && StudioWindow.RowFor(Phase.Approval,6,0,true)==4 && StudioWindow.RowFor(Phase.Approval,12,0,true)==3,"Permission request swaps its two frames");
+            Check(StudioWindow.RowFor(Phase.Approval,6,0,false)==3 && StudioWindow.RowFor(Phase.Approval,7,0,false)==3,"Permission request holds still when Windows animations are off");
+            Check(StudioWindow.RowFor(Phase.Approval,0,0,true)!=StudioWindow.RowFor(Phase.Approval,0,1,true),"Neighbouring permission requests do not wave in lockstep");
+            Check(StudioWindow.RowFor(Phase.Working,6,0,true)==0 && StudioWindow.RowFor(Phase.Done,6,0,true)==1 && StudioWindow.RowFor(Phase.NeedsInput,6,0,true)==1 && StudioWindow.RowFor(Phase.Idle,6,0,true)==2 && StudioWindow.RowFor(Phase.Unknown,6,0,true)==0,"Other states keep their 0.3 poses");
+            using(var sheetStream=typeof(Tests).Assembly.GetManifestResourceStream("DeskMates.assets.characters.png"))
+            using(var sheet=sheetStream==null?null:System.Drawing.Image.FromStream(sheetStream)) {
+                bool square=sheet!=null && sheet.Height%StudioWindow.AtlasRows==0 && sheet.Width%(sheet.Height/StudioWindow.AtlasRows)==0;
+                Check(square && StudioWindow.CharacterCount(sheet.Width,sheet.Height)==12,"Embedded sheet has 12 characters in five rows of square cells"+(sheet==null?" (missing)":" ("+sheet.Width+"x"+sheet.Height+")"));
+            }
             Check(L10n.Table.Count>=100,"Translation table loads from the embedded file");
             var missingText=L10n.Table.Where(kv=>L10n.Languages.Any(l=>!kv.Value.ContainsKey(l) || String.IsNullOrEmpty(kv.Value[l]))).Select(kv=>kv.Key).ToList();
             Check(missingText.Count==0,"Every text exists in all seven languages"+(missingText.Count>0?" (missing: "+String.Join(", ",missingText.Take(5))+")":""));
