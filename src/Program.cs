@@ -1,0 +1,57 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("작은 작업실 · DeskMates")]
+[assembly: AssemblyDescription("Claude Code와 Codex 세션 상태를 책상에 앉은 캐릭터로 보여 주는 위젯")]
+[assembly: AssemblyProduct("작은 작업실 · DeskMates")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyInformationalVersion("0.3.0")]
+
+namespace DeskMates {
+    public static class Program {
+        public const string WindowTitle = "작은 작업실 · DeskMates";
+        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+        [STAThread] public static int Main(string[] args) {
+            string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string codex=Environment.GetEnvironmentVariable("CODEX_HOME"); if(String.IsNullOrEmpty(codex)) codex=Path.Combine(home,".codex");
+            string claude=Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"); if(String.IsNullOrEmpty(claude)) claude=Path.Combine(home,".claude");
+            var monitor=new Monitor(codex,claude);
+            if(args.Length>0 && args[0]=="--self-test") return Tests.Run(args.Length>1?args[1]:"test-results.txt");
+            if(args.Length>1 && args[0]=="--diagnose") {
+                var sessions=monitor.Scan(DateTime.UtcNow);
+                var safe=sessions.Select(s=>new { provider=s.Provider,state=s.State.ToString(),liveProcess=s.LiveProcess,pid=s.Pid,entrypoint=s.Entrypoint,link=s.Provider=="Codex"?Navigator.CodexLink(s.Id):"",evidence=s.Evidence }).ToArray();
+                File.WriteAllText(args[1],new JavaScriptSerializer().Serialize(new { scannedUtc=monitor.Scanned,health=monitor.Health,sessions=safe })); return 0;
+            }
+            if(args.Length>2 && args[0]=="--locate") {
+                int pid; File.WriteAllText(args[2],Int32.TryParse(args[1],out pid)?Navigator.Describe(pid,args.Length>3?args[3]:""):"pid를 읽지 못했습니다."); return 0;
+            }
+            SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            try {
+                if(args.Length>2 && args[0]=="--ui-test") return StudioWindow.RunUiTest(monitor,args[1],args[2]);
+                if(args.Length>1 && args[0]=="--snapshot") {
+                    int desks=4; if(args.Length>2) Int32.TryParse(args[2],out desks);
+                    using(var w=new StudioWindow(monitor,true,new Settings(),false)) w.SavePreview(args[1],desks); return 0;
+                }
+                bool created; using(var mutex=new Mutex(true,"Local\\DeskMatesPrototype",out created)) {
+                    if(!created) {
+                        // A second launch (start menu, desktop icon) brings the running window forward instead.
+                        IntPtr h=FindWindow(null,WindowTitle);
+                        if(h!=IntPtr.Zero) Navigator.Activate(h);
+                        else MessageBox.Show("작은 작업실이 이미 실행 중입니다. 작업 표시줄에서 찾아 주세요.","작은 작업실");
+                        return 0;
+                    }
+                    Application.Run(new StudioWindow(monitor,args.Contains("--demo")));
+                }
+                return 0;
+            } catch(Exception e) { MessageBox.Show("작은 작업실을 열지 못했습니다. 다시 설치해 주세요.\n\n"+e.Message,"작은 작업실"); return 1; }
+        }
+    }
+}
