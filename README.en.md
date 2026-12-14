@@ -1,0 +1,87 @@
+# 작은 작업실 · DeskMates 0.3
+
+**🌐 Languages:** [한국어 — Original](README.md) · **English** · [日本語](README.ja.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
+
+<!-- translator-note -->
+> **Translator's note** — This guide was translated from the Korean [README.md](README.md) with AI assistance. The Korean original stays in this repository, and code, paths and numbers are unchanged.
+>
+> - **The app's interface is in Korean.** Buttons, messages and the Start menu entry appear in Korean. This page writes each Korean label exactly as it appears on screen and adds its meaning in parentheses, for example “동작 미리보기” (Preview). The app's Korean name “작은 작업실” means “Little Workroom”.
+> - If this page and the Korean original disagree, follow the Korean original.
+<!-- /translator-note -->
+
+![DeskMates screen](docs/screenshot.png)
+
+**Download:** Get `DeskMates-Setup-0.3.0.exe` from [Releases](https://github.com/eremes81/deskmates/releases) and run it. It runs on Windows 10 · 11 (.NET Framework 4.x is built in).
+
+A Windows widget that shows the state of your Claude Code and Codex sessions as SD characters sitting at desks. While a session works, its character looks at the laptop; when it finishes, the character raises a hand; while it rests, the character closes its eyes. Starting from 0.1, the first prototype made with Codex, four things changed. 0.2 covers the first three, and 0.3 adds 12 characters and random assignment.
+
+| Change | Details |
+| --- | --- |
+| Installable app | Installs from a single `dist\DeskMates-Setup-0.3.0.exe`. The pictures are embedded in the executable, so no `assets` folder is needed. |
+| Drag either edge to change the number of seats | Drag the left or right edge of the window to add or remove one desk at a time. The minimum is 3, and the maximum is as many as fit the screen width (8 on Full HD, 10 in compact view). `Ctrl` + `+` / `-` also works. |
+| Click to jump to a session | In the live sessions view (“실제 세션 보기”), click a character to go to its session. The table below describes what happens. |
+| 12 characters · random assignment (0.3) | Increased from 4 to 12. When a new session appears, one of the characters not currently on screen is picked at random. Characters repeat only when all 12 are in use, and a character stays with its session while the app runs. Preview (“동작 미리보기”) also reshuffles every time you turn it on. The generation record is in `ART_PROMPTS.md`. |
+
+## Screens
+
+All screens were taken in Preview (“동작 미리보기”, example sessions). In the live sessions view, the Claude Code · Codex sessions open right now sit in these seats.
+
+| Compact view | 3 seats wide · paging |
+| --- | --- |
+| ![Compact view](docs/screenshot-compact.png) | ![3 seats wide](docs/screenshot-3desks.png) |
+
+The 12 characters and their three poses (working · raising a hand when done · resting):
+
+![12 characters](docs/characters.png)
+
+## Install and uninstall
+
+- Run `DeskMates-Setup-0.3.0.exe` and press “설치” (Install). It installs for this user account only, without administrator rights.
+  - Install location: `%LOCALAPPDATA%\Programs\DeskMates`
+  - A Start menu shortcut “작은 작업실” is always created. A desktop shortcut and “Windows를 시작할 때 자동으로 실행” (Run automatically when Windows starts) are optional.
+  - If 작은 작업실 (including 0.1 · 0.2) is running, the installer first asks whether to close it. Two versions never run at the same time.
+- Uninstall: Windows Settings → Apps → Installed apps → “작은 작업실 (DeskMates)” → Uninstall. This removes the shortcuts, the program folder and the settings (`HKCU\Software\DeskMates`).
+- If 0.2 is installed, the installer overwrites the same folder and upgrades it to 0.3. Reinstalling also overwrites, and the desktop shortcut and autostart choices start from their current state.
+- The executable is not signed, so Windows SmartScreen may warn about a file received from the internet or a messenger. Continue with “More info → Run anyway”.
+
+## Where does a click go?
+
+| Session | Action |
+| --- | --- |
+| Claude Code · Windows Terminal | Brings that terminal window to the front and selects the tab whose title matches the session name. |
+| Claude Code · VS Code · Cursor | Brings the editor window that started the session to the front. If there are several windows, it picks the one whose title contains the working folder name. |
+| Claude desktop app | Brings the Claude app window to the front. |
+| Codex | Opens the thread in the Codex desktop app with `codex://threads/<스레드 번호>`. If the app is closed, it starts the app and opens the thread. |
+
+The result appears in the bottom panel (in compact view, in the session count spot at the top) for 6 seconds. If no window is found, nothing moves and the working folder is shown instead. With the keyboard, choose with `←` / `→` and go with `Enter`. In Preview, a click only changes the pose and does not navigate.
+
+## Remembered settings
+
+The number of seats, the window position, compact view and always on top (“위 고정”) are saved in `HKCU\Software\DeskMates` and restored at the next launch. If the saved position is outside the monitors connected now, the window moves to the bottom right. Launching again from the Start menu while the app is running brings the open window to the front instead of starting a new one.
+
+## What it actually detects (same as 0.1)
+
+| Target | Files read | States it can show |
+| --- | --- | --- |
+| Claude Code | `~/.claude/sessions/*.json`, the project log of that session | Matches the running process and its start time, then shows working / done / waiting. |
+| Codex | `~/.codex/sessions/**/*.jsonl`, `session_index.jsonl` | Reads task start / completion / interruption / input requests from up to 48 logs changed in the last 48 hours. |
+
+It reads only local files, sends nothing over the network, and never changes Claude · Codex settings or logs. Navigation only brings a window to the front or opens a Codex address, and never sends input to a session. Waiting for approval is still shown only in Preview.
+
+## Files and development
+
+- `src/Monitor.cs`: state detection and read-only log collection. 0.2 added the process ID · session name · launch location of Claude sessions.
+- `src/Window.cs`: the widget screen. Edge dragging (snapped to whole desks with the window messages `WM_NCHITTEST` · `WM_SIZING`), mirrored tiling of the forest background, click navigation, window tests (`--ui-test`).
+- `src/Navigator.cs`: finds session windows and switches to them, in this order: the console's owner window → a window of a parent process → a terminal window with a matching title.
+- `src/Settings.cs`: saves window settings.
+- `src/Tests.cs`: 40 regression tests (22 from 0.1 + 13 from 0.2 for seat math · Codex addresses · session data + 5 from 0.3 for random assignment).
+- `installer/Setup.cs`, `installer/app.manifest`: the installer and uninstaller. The manifest keeps Windows from asking for administrator rights because of the word “Setup” in the file name.
+- `tools/make_icon.ps1`: builds `assets/app.ico` from the cell of the silver-haired character raising a hand (run with Windows PowerShell 5.1).
+- `tools/compose_atlas.py`: joins the original 4-character sheet (`assets/characters_base4.png`) and new 4 × 3 sheets into one sheet (`assets/characters.png`), aligned by desk position. The app counts the characters from the sheet width.
+- `tools/check_translations.py`: checks that the 6 translated READMEs keep the original's structure (inline code · links · tables · lists · numbers). When the README changes, update the translations too and run this check.
+
+`pwsh -File .\build.ps1` builds the app and the installer into `dist\`. Add `-Test` to run the regression tests and window tests as well. The diagnostic commands are `DeskMates.exe --diagnose <파일>`, `--locate <pid> <파일> [세션 이름]` and `--snapshot <파일> [책상 수]`.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The character and background pictures were made with an AI image generation tool, and the generation record is in [ART_PROMPTS.md](ART_PROMPTS.md).

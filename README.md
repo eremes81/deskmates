@@ -1,5 +1,7 @@
 # 작은 작업실 · DeskMates 0.3
 
+**🌐 언어:** **한국어 — 원본** · [English](README.en.md) · [日本語](README.ja.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
+
 ![작은 작업실 화면](docs/screenshot.png)
 
 **내려받기:** [Releases](https://github.com/eremes81/deskmates/releases)에서 `DeskMates-Setup-0.3.0.exe`를 받아 실행합니다. Windows 10 · 11(.NET Framework 4.x 기본 포함)에서 돕니다.
@@ -69,6 +71,7 @@ Claude Code와 Codex의 세션 상태를 책상에 앉은 SD 캐릭터로 보여
 - `installer/Setup.cs`, `installer/app.manifest`: 설치 · 제거 프로그램. 매니페스트는 파일 이름의 「Setup」 때문에 Windows가 관리자 권한을 요구하지 않게 막습니다.
 - `tools/make_icon.ps1`: 손을 든 은발 캐릭터 칸에서 `assets/app.ico`를 만듭니다(Windows PowerShell 5.1로 실행).
 - `tools/compose_atlas.py`: 기존 4명 시트(`assets/characters_base4.png`)와 새 4 × 3 시트들을 책상 위치에 맞춰 한 장(`assets/characters.png`)으로 합칩니다. 앱은 시트 너비로 캐릭터 수를 셉니다.
+- `tools/check_translations.py`: 번역판 README 6개가 원본과 구조(인라인 코드 · 링크 · 표 · 목록 · 숫자)가 같은지 대조합니다. README를 고치면 번역판도 같이 고치고 이 검사를 돌립니다.
 
 `pwsh -File .\build.ps1`로 `dist\`에 앱과 설치 파일을 만듭니다. `-Test`를 붙이면 회귀 검사와 창 검사를 함께 돌립니다. 진단 명령은 `DeskMates.exe --diagnose <파일>`, `--locate <pid> <파일> [세션 이름]`, `--snapshot <파일> [책상 수]`입니다.
 
