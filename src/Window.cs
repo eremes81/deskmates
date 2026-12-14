@@ -20,7 +20,7 @@ namespace DeskMates {
         readonly Settings settings;
         readonly bool persist;
         List<Session> live = new List<Session>();
-        readonly List<Session> demo = Monitor.DemoSessions();
+        List<Session> demo = Monitor.DemoSessions();
         readonly Dictionary<string,int> identities = new Dictionary<string,int>();
         readonly Random random = new Random();
         int[] demoFaces = new int[0];
@@ -31,8 +31,10 @@ namespace DeskMates {
         readonly Timer poll = new Timer { Interval=3000 };
         readonly Button mode, pin, size, close, previous, next;
         readonly ToolTip tip = new ToolTip { InitialDelay=400, ReshowDelay=150, AutoPopDelay=12000 };
-        readonly Font normalButtonFont=new Font("맑은 고딕",11,FontStyle.Regular,GraphicsUnit.Pixel);
-        readonly Font compactButtonFont=new Font("맑은 고딕",9,FontStyle.Regular,GraphicsUnit.Pixel);
+        Font normalButtonFont=new Font(L10n.FontName,11,FontStyle.Regular,GraphicsUnit.Pixel);
+        Font compactButtonFont=new Font(L10n.FontName,9,FontStyle.Regular,GraphicsUnit.Pixel);
+        readonly List<Font> retiredFonts=new List<Font>(); // fonts replaced by a language change, freed with the window
+        ContextMenuStrip menu;
         bool preview, compact, scanning, resourcesDisposed, offscreenTest;
         int page, selected, frame, slots=4, characters=4; // characters = columns in the sprite sheet (3 rows: work, raised hand, rest)
         string selectedKey="", notice="";
@@ -72,7 +74,7 @@ namespace DeskMates {
         public StudioWindow(Monitor source,bool demoMode) : this(source,demoMode,Settings.Load(),true) { }
         public StudioWindow(Monitor source,bool demoMode,Settings prefs,bool remember) {
             monitor=source; preview=demoMode; settings=prefs; persist=remember;
-            Text=Program.WindowTitle; AccessibleName=Text;
+            Text=L10n.T("app.window_title"); AccessibleName=Text;
             FormBorderStyle=FormBorderStyle.None; StartPosition=FormStartPosition.Manual;
             AutoScaleMode=AutoScaleMode.None; BackColor=Color.FromArgb(16,36,58);
             DoubleBuffered=true; KeyPreview=true; TopMost=settings.TopMost;
@@ -85,20 +87,17 @@ namespace DeskMates {
             atlas=LoadAsset("characters.png");
             characters=Math.Max(1,(int)Math.Round(atlas.Width/(atlas.Height/3f)));
             demoFaces=Shuffled(random,characters);
-            mode=AddButton("동작 미리보기",()=>{ preview=!preview; if(preview) demoFaces=Shuffled(random,characters); page=selected=0; selectedKey=""; UpdateButtons(); Invalidate(); });
-            pin=AddButton("위 고정 켜짐",()=>{ TopMost=!TopMost; UpdateButtons(); Remember(); });
-            size=AddButton("작게",()=>{
+            mode=AddButton(L10n.T("ui.mode.preview"),()=>{ preview=!preview; if(preview) demoFaces=Shuffled(random,characters); page=selected=0; selectedKey=""; UpdateButtons(); Invalidate(); });
+            pin=AddButton(L10n.T("ui.pin.on"),()=>{ TopMost=!TopMost; UpdateButtons(); Remember(); });
+            size=AddButton(L10n.T("ui.size.small"),()=>{
                 compact=!compact; scale=compact?CompactScale:1f; slots=Math.Min(slots,ScreenMaxSlots);
                 ClientSize=new Size(Px(W),Px(H)); FitScreen(); LayoutButtons(); UpdateButtons(); Invalidate(); Remember();
             });
-            close=AddButton("×",()=>Close()); close.AccessibleName="작은 작업실 닫기";
-            previous=AddButton("‹",()=>ChangePage(-1)); previous.AccessibleName="이전 세션";
-            next=AddButton("›",()=>ChangePage(1)); next.AccessibleName="다음 세션";
-            tip.SetToolTip(mode,"실제 세션과 캐릭터 동작 미리보기를 전환합니다.");
-            tip.SetToolTip(pin,"다른 창 위에 표시할지 선택합니다.");
-            tip.SetToolTip(size,"작은 위젯 크기로 전환합니다.");
-            tip.SetToolTip(previous,"앞쪽 세션을 봅니다. 창 양쪽 끝을 끌면 한 화면의 인원이 늘어납니다.");
-            tip.SetToolTip(next,"뒤쪽 세션을 봅니다. 창 양쪽 끝을 끌면 한 화면의 인원이 늘어납니다.");
+            close=AddButton("×",()=>Close());
+            previous=AddButton("‹",()=>ChangePage(-1));
+            next=AddButton("›",()=>ChangePage(1));
+            ApplyTexts();
+            menu=new ContextMenuStrip(); menu.Opening+=(s,e)=>FillMenu(); ContextMenuStrip=menu;
             animation.Tick+=(s,e)=>{
                 if(WindowState!=FormWindowState.Minimized) { frame++; Invalidate(new Rectangle(0,(int)(60*scale),Width,(int)(292*scale))); }
                 if(noticeUntil!=DateTime.MinValue && DateTime.UtcNow>noticeUntil) { noticeUntil=DateTime.MinValue; Invalidate(); }
@@ -190,9 +189,9 @@ namespace DeskMates {
         int PageCount { get { return Math.Max(1,(Sessions.Count+slots-1)/slots); } }
         void ClampPage() { page=Math.Max(0,Math.Min(PageCount-1,page)); if(selected>=slots) selected=0; }
         void UpdateButtons() {
-            mode.Text=preview?"실제 세션 보기":"동작 미리보기";
-            pin.Text=TopMost?"위 고정 켜짐":"위 고정 꺼짐";
-            size.Text=compact?"크게":"작게";
+            mode.Text=preview?L10n.T("ui.mode.live"):L10n.T("ui.mode.preview");
+            pin.Text=TopMost?L10n.T("ui.pin.on"):L10n.T("ui.pin.off");
+            size.Text=compact?L10n.T("ui.size.large"):L10n.T("ui.size.small");
             previous.Enabled=page>0; next.Enabled=(page+1)*slots<Sessions.Count;
         }
         void ChangePage(int offset) { page=Math.Max(0,Math.Min(PageCount-1,page+offset)); selected=0; selectedKey=""; UpdateButtons(); Invalidate(); }
@@ -207,7 +206,41 @@ namespace DeskMates {
                 ClampPage();
                 if(selectedKey.Length>0 && !preview) { int i=live.FindIndex(s=>s.Key==selectedKey); if(i>=0) { page=i/slots; selected=i%slots; } }
                 UpdateButtons(); Invalidate();
-            } catch { monitor.Health="상태를 읽지 못했습니다. 잠시 후 다시 확인합니다."; } finally { scanning=false; }
+            } catch { monitor.Health=L10n.T("ui.health.read_fail"); monitor.HealthBad=true; } finally { scanning=false; }
+        }
+        void ApplyTexts() {
+            Text=L10n.T("app.window_title"); AccessibleName=Text;
+            close.AccessibleName=L10n.T("ui.close.name");
+            previous.AccessibleName=L10n.T("ui.prev.name");
+            next.AccessibleName=L10n.T("ui.next.name");
+            tip.SetToolTip(mode,L10n.T("tip.mode"));
+            tip.SetToolTip(pin,L10n.T("tip.pin"));
+            tip.SetToolTip(size,L10n.T("tip.size"));
+            tip.SetToolTip(previous,L10n.T("tip.prev"));
+            tip.SetToolTip(next,L10n.T("tip.next"));
+        }
+        // Right-click menu: the display language can be changed at any time, not only in the installer.
+        void FillMenu() {
+            menu.Items.Clear();
+            var root=new ToolStripMenuItem(L10n.T("ui.menu.language"));
+            foreach(string code in L10n.Languages) {
+                string c=code;
+                var item=new ToolStripMenuItem(L10n.NameOf(c)) { Checked=c==L10n.Lang };
+                item.Click+=(s,e)=>ChangeLanguage(c);
+                root.DropDownItems.Add(item);
+            }
+            menu.Items.Add(root);
+        }
+        void ChangeLanguage(string code) {
+            if(code==L10n.Lang) return;
+            L10n.Set(code);
+            if(persist) { settings.Language=code; settings.Save(); }
+            retiredFonts.Add(normalButtonFont); retiredFonts.Add(compactButtonFont);
+            normalButtonFont=new Font(L10n.FontName,11,FontStyle.Regular,GraphicsUnit.Pixel);
+            compactButtonFont=new Font(L10n.FontName,9,FontStyle.Regular,GraphicsUnit.Pixel);
+            demo=Monitor.DemoSessions(); monitor.ResetCache();
+            ApplyTexts(); LayoutButtons(); UpdateButtons(); RefreshSessions(); Invalidate();
+            ShowNotice(L10n.F("ui.notice.language",L10n.NameOf(code)));
         }
         int SlotAt(float x,float y) {
             if(y<64 || y>=352 || x<SceneMargin) return -1;
@@ -229,7 +262,7 @@ namespace DeskMates {
         }
         void Navigate(Session s) {
             string message;
-            try { message=Navigator.Open(s); } catch(Exception ex) { message="이동하지 못했습니다: "+ex.Message; }
+            try { message=Navigator.Open(s); } catch(Exception ex) { message=L10n.F("ui.nav.fail",ex.Message); }
             ShowNotice(message);
         }
         void ShowNotice(string text) {
@@ -252,7 +285,7 @@ namespace DeskMates {
             if(index<0 || index>=demo.Count) return;
             Phase[] states={Phase.Working,Phase.Done,Phase.Idle,Phase.Approval,Phase.NeedsInput,Phase.Interrupted,Phase.Unknown};
             var s=demo[index]; int at=Array.IndexOf(states,s.State); s.State=states[(at+1)%states.Length];
-            s.Evidence=s.State==Phase.Approval ? "승인 대기 표현의 미리보기입니다. 실제 승인 감지는 아직 연결하지 않았습니다." : "동작 미리보기입니다. 실제 세션 상태가 아닙니다.";
+            s.Evidence=s.State==Phase.Approval ? L10n.T("demo.evidence_approval") : L10n.T("demo.evidence");
         }
         void KeysPressed(object sender,KeyEventArgs e) {
             bool buttonFocused=Controls.Cast<Control>().Any(c=>c.Focused);
@@ -272,7 +305,7 @@ namespace DeskMates {
             if(e.KeyCode==Keys.Space && preview && !buttonFocused) { CycleDemo(page*slots+selected); Invalidate(); e.Handled=true; }
         }
         public static string Label(Phase s) {
-            switch(s) { case Phase.Working:return "작업 중"; case Phase.Done:return "완료"; case Phase.Idle:return "대기 중"; case Phase.NeedsInput:return "입력 대기"; case Phase.Approval:return "승인 대기"; case Phase.Interrupted:return "중단됨"; case Phase.Error:return "오류 확인"; default:return "상태 미확인"; }
+            switch(s) { case Phase.Working:return L10n.T("phase.working"); case Phase.Done:return L10n.T("phase.done"); case Phase.Idle:return L10n.T("phase.idle"); case Phase.NeedsInput:return L10n.T("phase.needsinput"); case Phase.Approval:return L10n.T("phase.approval"); case Phase.Interrupted:return L10n.T("phase.interrupted"); case Phase.Error:return L10n.T("phase.error"); default:return L10n.T("phase.unknown"); }
         }
         static Color Accent(Phase s) {
             if(s==Phase.Working) return Color.FromArgb(33,125,166);
@@ -312,9 +345,9 @@ namespace DeskMates {
             g.InterpolationMode=InterpolationMode.NearestNeighbor;
             g.DrawImage(Backdrop(),new RectangleF(0,52,w,310));
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-            TextAt(g,"작은 작업실",20,16,164,27,19,Color.FromArgb(240,245,245),FontStyle.Bold,false);
+            TextAt(g,L10n.T("app.title"),20,16,164,27,19,Color.FromArgb(240,245,245),FontStyle.Bold,false);
             using(var b=new SolidBrush(preview?Color.FromArgb(241,192,115):Color.FromArgb(121,211,182))) g.FillEllipse(b,178,27,6,6);
-            string count=preview?"동작 미리보기":(scanning && live.Count==0?"세션 확인 중": "최근 세션 "+live.Count+"개");
+            string count=preview?L10n.T("ui.mode.preview"):(scanning && live.Count==0?L10n.T("ui.count.checking"):L10n.F("ui.count.recent",live.Count));
             Color countColor=Color.FromArgb(184,208,227);
             if(compact && note.Length>0) { count=note; countColor=Color.FromArgb(241,214,150); } // compact has no bottom panel
             bool paged=Sessions.Count>slots;
@@ -322,9 +355,9 @@ namespace DeskMates {
             if(countWidth>=48) TextAt(g,count,192,20,countWidth,21,11,countColor,FontStyle.Regular,false);
             if(paged) TextAt(g,(page+1)+" / "+PageCount,432+dx,20,55,22,11,Color.LightSteelBlue,FontStyle.Regular,true);
             if(Sessions.Count==0) {
-                TextAt(g,"새 작업을 시작하면 동료가 나타납니다.",(w-640)/2,149,640,36,21,Color.White,FontStyle.Bold,true);
-                TextAt(g,"Claude Code와 Codex의 로컬 세션을 확인하고 있습니다.",(w-680)/2,197,680,26,13,Color.FromArgb(207,228,240),FontStyle.Regular,true);
-                TextAt(g,"‘동작 미리보기’에서 캐릭터를 먼저 만나보세요.",(w-680)/2,229,680,26,12,Color.FromArgb(207,228,240),FontStyle.Regular,true);
+                TextAt(g,L10n.T("ui.empty.title"),(w-640)/2,149,640,36,21,Color.White,FontStyle.Bold,true);
+                TextAt(g,L10n.T("ui.empty.line1"),(w-680)/2,197,680,26,13,Color.FromArgb(207,228,240),FontStyle.Regular,true);
+                TextAt(g,L10n.F("ui.empty.line2",L10n.T("ui.mode.preview")),(w-680)/2,229,680,26,12,Color.FromArgb(207,228,240),FontStyle.Regular,true);
             }
             int countOnPage=Math.Max(0,Math.Min(slots,Sessions.Count-page*slots));
             for(int i=0;i<countOnPage;i++) {
@@ -340,12 +373,12 @@ namespace DeskMates {
                     int ix=Math.Min(selected,countOnPage-1); Session s=Sessions[page*slots+ix];
                     TextAt(g,s.Title,22,371,w-245,23,12,Color.FromArgb(237,242,245),FontStyle.Bold,false);
                     string evidence=s.Evidence; Color evidenceColor=Color.FromArgb(168,195,214);
-                    if(!preview && (monitor.Health.StartsWith("상태") || monitor.Health.Contains("읽지 못"))) evidence=monitor.Health;
+                    if(!preview && monitor.HealthBad) evidence=monitor.Health;
                     if(note.Length>0) { evidence=note; evidenceColor=Color.FromArgb(241,214,150); }
                     TextAt(g,evidence,22,397,w-230,21,11,evidenceColor,FontStyle.Regular,false);
-                    string age=preview?"캐릭터를 눌러 동작 변경":Age(s.Updated);
+                    string age=preview?L10n.T("ui.note.preview_click"):Age(s.Updated);
                     TextAt(g,age,w-223,372,199,23,10,Color.FromArgb(168,195,214),FontStyle.Regular,true);
-                    TextAt(g,preview?"실제 상태와 무관한 예시":"눌러서 이동 · 3초마다 갱신",w-204,398,180,20,10,Color.FromArgb(139,170,192),FontStyle.Regular,true);
+                    TextAt(g,preview?L10n.T("ui.note.preview_sample"):L10n.T("ui.note.live"),w-204,398,180,20,10,Color.FromArgb(139,170,192),FontStyle.Regular,true);
                 } else TextAt(g,note.Length>0?note:monitor.Health,22,385,w-50,24,12,Color.FromArgb(168,195,214),FontStyle.Regular,false);
             }
         }
@@ -384,14 +417,14 @@ namespace DeskMates {
             TextAt(g,s.Title,x+14,330,194,20,11,Color.FromArgb(231,239,246),FontStyle.Regular,true);
         }
         static string Age(DateTime t) {
-            if(t==DateTime.MinValue) return "상태 시각 미확인";
+            if(t==DateTime.MinValue) return L10n.T("ui.age.unknown");
             TimeSpan d=DateTime.UtcNow-t;
-            if(d.TotalSeconds<60) return "마지막 상태 · 방금";
-            if(d.TotalMinutes<60) return "마지막 상태 · "+(int)d.TotalMinutes+"분 전";
-            return "마지막 상태 · "+(int)d.TotalHours+"시간 전";
+            if(d.TotalSeconds<60) return L10n.T("ui.age.now");
+            if(d.TotalMinutes<60) return L10n.F("ui.age.min",(int)d.TotalMinutes);
+            return L10n.F("ui.age.hour",(int)d.TotalHours);
         }
         static void TextAt(Graphics g,string text,float x,float y,float w,float h,float pixels,Color c,FontStyle style,bool center) {
-            using(var f=new Font("맑은 고딕",pixels,style,GraphicsUnit.Pixel))
+            using(var f=new Font(L10n.FontName,pixels,style,GraphicsUnit.Pixel))
             using(var b=new SolidBrush(c))
             using(var format=new StringFormat { Alignment=center?StringAlignment.Center:StringAlignment.Near,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap }) g.DrawString(text,f,b,new RectangleF(x,y,w,h),format);
         }
@@ -406,9 +439,9 @@ namespace DeskMates {
             using(var bitmap=new Bitmap(w,430)) using(var g=Graphics.FromImage(bitmap)) {
                 DrawScene(g);
                 // Include the native toolbar labels in the exported preview.
-                TextAt(g,"실제 세션 보기",500+dx,16,124,28,11,Color.White,FontStyle.Regular,true);
-                TextAt(g,"위 고정 켜짐",632+dx,16,102,28,11,Color.White,FontStyle.Regular,true);
-                TextAt(g,"작게",742+dx,16,64,28,11,Color.White,FontStyle.Regular,true);
+                TextAt(g,L10n.T("ui.mode.live"),500+dx,16,124,28,11,Color.White,FontStyle.Regular,true);
+                TextAt(g,L10n.T("ui.pin.on"),632+dx,16,102,28,11,Color.White,FontStyle.Regular,true);
+                TextAt(g,L10n.T("ui.size.small"),742+dx,16,64,28,11,Color.White,FontStyle.Regular,true);
                 TextAt(g,"×",868+dx,14,32,30,17,Color.White,FontStyle.Regular,true);
                 bitmap.Save(path,ImageFormat.Png);
             }
@@ -473,6 +506,8 @@ namespace DeskMates {
                 animation.Dispose(); poll.Dispose(); tip.Dispose(); forest.Dispose(); atlas.Dispose(); seamless.Dispose();
                 if(backdrop!=null) backdrop.Dispose();
                 normalButtonFont.Dispose(); compactButtonFont.Dispose();
+                foreach(var f in retiredFonts) f.Dispose();
+                if(menu!=null) menu.Dispose();
             }
         }
     }

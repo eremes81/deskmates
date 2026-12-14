@@ -25,7 +25,7 @@ namespace DeskMates {
 
         public static string Hint(Session s) {
             if (s == null || s.Demo) return "";
-            return s.Provider == "Codex" ? "누르면 Codex 앱에서 이 스레드를 엽니다." : "누르면 이 세션이 떠 있는 창으로 이동합니다.";
+            return s.Provider == "Codex" ? L10n.T("nav.hint.codex") : L10n.T("nav.hint.claude");
         }
 
         public static string CodexLink(string id) {
@@ -34,29 +34,30 @@ namespace DeskMates {
 
         static string OpenCodex(Session s) {
             string link = CodexLink(s.Id);
-            if (link.Length == 0) return "이 Codex 세션의 스레드 번호를 읽지 못해 열 수 없습니다.";
+            if (link.Length == 0) return L10n.T("nav.codex.bad_id");
             try {
                 using (Process.Start(new ProcessStartInfo(link) { UseShellExecute = true })) { }
-                return "Codex 앱에서 이 스레드를 엽니다.";
+                return L10n.T("nav.codex.opening");
             } catch (Win32Exception) {
-                return "Codex 앱을 열지 못했습니다. Codex 데스크톱 앱이 설치되어 있는지 확인해 주세요.";
+                return L10n.T("nav.codex.fail_install");
             } catch (InvalidOperationException) {
-                return "Codex 앱을 열지 못했습니다.";
+                return L10n.T("nav.codex.fail");
             }
         }
 
         static string FocusClaude(Session s) {
-            if (s.Pid <= 0) return "이 Claude 세션의 프로세스 번호를 읽지 못했습니다.";
+            if (s.Pid <= 0) return L10n.T("nav.claude.no_pid");
             string how;
             IntPtr w = FindWindowFor(s.Pid, Hints(s), out how);
-            if (w == IntPtr.Zero) return "이 세션이 떠 있는 창을 찾지 못했습니다. 작업 폴더: " + s.Directory;
+            if (w == IntPtr.Zero) return L10n.F("nav.claude.no_window", s.Directory);
             string tab = "";
-            bool terminal = how == "터미널 창";
+            bool terminal = how == "terminal";
             if (terminal) SelectTerminalTab(w, TabHints(s), true, out tab);
             Activate(w);
-            if (terminal && tab.Length > 0) return "이 세션의 터미널 탭으로 이동했습니다.";
-            if (terminal) return "이 세션의 터미널 창으로 이동했습니다. 탭 제목이 세션 이름과 달라 탭은 고르지 못했습니다.";
-            return "이 세션의 " + how + "으로 이동했습니다.";
+            if (terminal && tab.Length > 0) return L10n.T("nav.moved.tab");
+            if (terminal) return L10n.T("nav.moved.terminal_notab");
+            if (how == "title") return L10n.T("nav.moved.title");
+            return L10n.F("nav.moved.app", how.StartsWith("app:") ? how.Substring(4) : how);
         }
 
         static List<string> Hints(Session s) {
@@ -108,7 +109,7 @@ namespace DeskMates {
             how = "";
             var windows = TopWindows();
             IntPtr console = ConsoleHost(pid);
-            if (console != IntPtr.Zero) { how = "터미널 창"; return console; }
+            if (console != IntPtr.Zero) { how = "terminal"; return console; }
 
             Dictionary<int, string> names;
             var parents = ProcessTree(out names);
@@ -119,7 +120,7 @@ namespace DeskMates {
                     if (name.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || name.Equals("services.exe", StringComparison.OrdinalIgnoreCase)) break;
                     int self = Process.GetCurrentProcess().Id;
                     var own = windows.Where(x => x.Pid == current && x.Pid != self).ToList();
-                    if (own.Count > 0) { how = Friendly(name) + " 창"; return Best(own, hints).Handle; }
+                    if (own.Count > 0) { how = "app:" + Friendly(name); return Best(own, hints).Handle; }
                 }
                 int parent; if (!parents.TryGetValue(current, out parent) || parent == current) break;
                 current = parent;
@@ -131,7 +132,7 @@ namespace DeskMates {
                     string n; names.TryGetValue(x.Pid, out n);
                     return n != null && terminals.Contains(n.ToLowerInvariant()) && x.Title.IndexOf(hints[0], StringComparison.OrdinalIgnoreCase) >= 0;
                 }).ToList();
-                if (titled.Count > 0) { how = "제목이 맞는 창"; return titled[0].Handle; }
+                if (titled.Count > 0) { how = "title"; return titled[0].Handle; }
             }
             return IntPtr.Zero;
         }
@@ -140,8 +141,8 @@ namespace DeskMates {
             string n = exe.ToLowerInvariant();
             if (n == "code.exe") return "VS Code";
             if (n == "cursor.exe") return "Cursor";
-            if (n == "claude.exe") return "Claude 앱";
-            if (n == "windowsterminal.exe") return "터미널";
+            if (n == "claude.exe") return L10n.T("nav.app.claude");
+            if (n == "windowsterminal.exe") return L10n.T("nav.app.terminal");
             return Path.GetFileNameWithoutExtension(exe);
         }
 

@@ -10,16 +10,19 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("작은 작업실 · DeskMates")]
 [assembly: AssemblyDescription("Claude Code와 Codex 세션 상태를 책상에 앉은 캐릭터로 보여 주는 위젯")]
 [assembly: AssemblyProduct("작은 작업실 · DeskMates")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
-[assembly: AssemblyInformationalVersion("0.3.0")]
+[assembly: AssemblyVersion("0.3.1.0")]
+[assembly: AssemblyFileVersion("0.3.1.0")]
+[assembly: AssemblyInformationalVersion("0.3.1")]
 
 namespace DeskMates {
     public static class Program {
-        public const string WindowTitle = "작은 작업실 · DeskMates";
+        public static string WindowTitle { get { return L10n.T("app.window_title"); } }
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
         [STAThread] public static int Main(string[] args) {
+            // Language: --lang <code> (tests, snapshots) > the saved choice > the Windows display language.
+            var prefs=Settings.Load(); int li=Array.IndexOf(args,"--lang");
+            L10n.Set(li>=0 && li+1<args.Length ? args[li+1] : (L10n.Supported(prefs.Language) ? prefs.Language : L10n.Detect()));
             string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             string codex=Environment.GetEnvironmentVariable("CODEX_HOME"); if(String.IsNullOrEmpty(codex)) codex=Path.Combine(home,".codex");
             string claude=Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"); if(String.IsNullOrEmpty(claude)) claude=Path.Combine(home,".claude");
@@ -31,7 +34,7 @@ namespace DeskMates {
                 File.WriteAllText(args[1],new JavaScriptSerializer().Serialize(new { scannedUtc=monitor.Scanned,health=monitor.Health,sessions=safe })); return 0;
             }
             if(args.Length>2 && args[0]=="--locate") {
-                int pid; File.WriteAllText(args[2],Int32.TryParse(args[1],out pid)?Navigator.Describe(pid,args.Length>3?args[3]:""):"pid를 읽지 못했습니다."); return 0;
+                int pid; File.WriteAllText(args[2],Int32.TryParse(args[1],out pid)?Navigator.Describe(pid,args.Length>3?args[3]:""):L10n.T("diag.bad_pid")); return 0;
             }
             SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             try {
@@ -43,15 +46,16 @@ namespace DeskMates {
                 bool created; using(var mutex=new Mutex(true,"Local\\DeskMatesPrototype",out created)) {
                     if(!created) {
                         // A second launch (start menu, desktop icon) brings the running window forward instead.
-                        IntPtr h=FindWindow(null,WindowTitle);
+                        IntPtr h=IntPtr.Zero;
+                        foreach(string title in L10n.AllOf("app.window_title")) { h=FindWindow(null,title); if(h!=IntPtr.Zero) break; }
                         if(h!=IntPtr.Zero) Navigator.Activate(h);
-                        else MessageBox.Show("작은 작업실이 이미 실행 중입니다. 작업 표시줄에서 찾아 주세요.","작은 작업실");
+                        else MessageBox.Show(L10n.T("app.already_running"),L10n.T("app.title"));
                         return 0;
                     }
                     Application.Run(new StudioWindow(monitor,args.Contains("--demo")));
                 }
                 return 0;
-            } catch(Exception e) { MessageBox.Show("작은 작업실을 열지 못했습니다. 다시 설치해 주세요.\n\n"+e.Message,"작은 작업실"); return 1; }
+            } catch(Exception e) { MessageBox.Show(L10n.T("app.open_failed")+"\n\n"+e.Message,L10n.T("app.title")); return 1; }
         }
     }
 }

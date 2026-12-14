@@ -8,11 +8,13 @@ namespace DeskMates {
     public static class Tests {
         static readonly List<string> results=new List<string>();
         static int failed;
+        static string Holes(string s) { return String.Join(",",System.Text.RegularExpressions.Regex.Matches(s,"\\{[0-9]+\\}").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Value).Distinct().OrderBy(x=>x)); }
         static void Check(bool condition,string name) { results.Add((condition?"PASS ":"FAIL ")+name); if(!condition) failed++; }
         static string Event(string type) { return "{\"timestamp\":\"2026-11-13T04:00:00Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\""+type+"\"}}"; }
         static string Call(string type,string name,string id) { return "{\"timestamp\":\"2026-11-13T04:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\""+type+"\",\"name\":\""+name+"\",\"call_id\":\""+id+"\"}}"; }
         public static int Run(string report) {
             results.Clear(); failed=0;
+            L10n.Set("ko"); // the regression checks below compare Korean messages
             var c=new Transcript("Codex");
             c.Feed(Event("task_started")); Check(c.Value.State==Phase.Working,"Codex task start");
             c.Feed(Event("task_complete")); Check(c.Value.State==Phase.Done,"Codex explicit completion");
@@ -77,6 +79,23 @@ namespace DeskMates {
             Check(reached.Count==12,"Random choice reaches every character");
             var firsts=new HashSet<int>(); for(int i=0;i<40;i++) firsts.Add(StudioWindow.PickCharacter(new Random(1000+i),12,new HashSet<int>()));
             Check(firsts.Count>=6,"Different runs start with different characters");
+            Check(L10n.Table.Count>=100,"Translation table loads from the embedded file");
+            var missingText=L10n.Table.Where(kv=>L10n.Languages.Any(l=>!kv.Value.ContainsKey(l) || String.IsNullOrEmpty(kv.Value[l]))).Select(kv=>kv.Key).ToList();
+            Check(missingText.Count==0,"Every text exists in all seven languages"+(missingText.Count>0?" (missing: "+String.Join(", ",missingText.Take(5))+")":""));
+            var holeMismatch=L10n.Table.Where(kv=>kv.Value.ContainsKey("ko") && L10n.Languages.Any(l=>kv.Value.ContainsKey(l) && Holes(kv.Value[l])!=Holes(kv.Value["ko"]))).Select(kv=>kv.Key).ToList();
+            Check(holeMismatch.Count==0,"Placeholders match the Korean text in every language"+(holeMismatch.Count>0?" ("+String.Join(", ",holeMismatch.Take(5))+")":""));
+            Check(L10n.Normalize("ko-KR")=="ko" && L10n.Normalize("ja-JP")=="ja" && L10n.Normalize("th-TH")=="th" && L10n.Normalize("id-ID")=="id" && L10n.Normalize("en-US")=="en" && L10n.Normalize("en-GB")=="en","Windows display languages map to the app languages");
+            Check(L10n.Normalize("zh-CN")=="zh-Hans" && L10n.Normalize("zh-SG")=="zh-Hans" && L10n.Normalize("zh-Hans")=="zh-Hans" && L10n.Normalize("zh-TW")=="zh-Hant" && L10n.Normalize("zh-HK")=="zh-Hant" && L10n.Normalize("zh-Hant-TW")=="zh-Hant","Chinese picks simplified or traditional by region");
+            Check(L10n.Normalize("fr-FR")=="en" && L10n.Normalize("")=="en" && L10n.Normalize(null)=="en","Other languages fall back to English");
+            L10n.Set("en"); bool enOk=L10n.T("phase.done")=="Done" && L10n.F("ui.count.recent",3)=="Recent sessions: 3";
+            L10n.Set("th"); bool thOk=L10n.T("setup.install")=="ติดตั้ง";
+            L10n.Set("zh-Hant"); bool hantOk=L10n.T("ui.size.small")=="縮小";
+            L10n.Set("xx"); bool unknownOk=L10n.Lang=="en";
+            L10n.Set("ko");
+            Check(enOk && thOk && hantOk && unknownOk,"Switching language changes the text, unknown codes become English");
+            Check(L10n.T("no.such.key")=="no.such.key","A missing text shows its key instead of crashing");
+            Check(L10n.AllOf("app.window_title").Count()>=2 && L10n.AllOf("setup.link_name").Contains("작은 작업실") && L10n.AllOf("setup.link_name").Contains("DeskMates"),"Window titles and shortcut names of every language can be found again");
+            Check(L10n.Languages.All(l=>L10n.NameOf(l)!=l),"Every language shows its own name in the menu");
             results.Add("TOTAL "+(results.Count-failed)+" passed, "+failed+" failed");
             File.WriteAllLines(report,results,Encoding.UTF8); return failed==0?0:1;
         }

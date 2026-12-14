@@ -34,7 +34,8 @@ def profile(text):
     lines = body(text)
     joined = "\n".join(lines)
     code = re.findall(r"`[^`]+`", joined)
-    targets = re.findall(r"\]\(([^)]+)\)", joined)
+    # The setup picture is shown in each README's own language: docs/setup-<lang>.png counts as one target.
+    targets = [re.sub(r"^docs/setup-[A-Za-z-]+\.png$", "docs/setup-<lang>.png", x) for x in re.findall(r"\]\(([^)]+)\)", joined)]
     plain = re.sub(r"`[^`]+`", " ", joined)
     plain = re.sub(r"\]\([^)]+\)", "]", plain)
     numbers = re.findall(r"\d+(?:\.\d+)*", plain)

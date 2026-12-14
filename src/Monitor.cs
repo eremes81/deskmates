@@ -55,21 +55,21 @@ namespace DeskMates {
                 }
                 if (type == "turn_context" && Value.Directory.Length == 0) Value.Directory = Json.Text(p,"cwd");
                 if (type == "event_msg") {
-                    if (sub == "task_started") { inputCall = ""; Set(Phase.Working,"작업 시작 이벤트를 확인했습니다.",time); }
-                    else if (sub == "task_complete") { inputCall = ""; Set(Phase.Done,"작업 완료 이벤트를 확인했습니다.",time); }
-                    else if (sub == "turn_aborted") { inputCall = ""; Set(Phase.Interrupted,"작업 중단 이벤트를 확인했습니다.",time); }
-                    else if (sub == "error") Set(Phase.Error,"오류 이벤트를 확인했습니다. 원래 세션에서 확인해 주세요.",time);
+                    if (sub == "task_started") { inputCall = ""; Set(Phase.Working,L10n.T("ev.codex_started"),time); }
+                    else if (sub == "task_complete") { inputCall = ""; Set(Phase.Done,L10n.T("ev.codex_complete"),time); }
+                    else if (sub == "turn_aborted") { inputCall = ""; Set(Phase.Interrupted,L10n.T("ev.codex_aborted"),time); }
+                    else if (sub == "error") Set(Phase.Error,L10n.T("ev.codex_error"),time);
                 }
                 if (type == "response_item") {
                     if (sub == "function_call" || sub == "custom_tool_call") {
                         string name = Json.Text(p,"name");
                         if (name == "request_user_input" || name.EndsWith(".request_user_input", StringComparison.Ordinal)) {
-                            inputCall = Json.Text(p,"call_id"); Set(Phase.NeedsInput,"사용자 입력 도구의 응답을 기다리고 있습니다.",time);
-                        } else if (inputCall.Length == 0) Set(Phase.Working,"최근 도구 호출을 확인했습니다.",time);
+                            inputCall = Json.Text(p,"call_id"); Set(Phase.NeedsInput,L10n.T("ev.codex_input"),time);
+                        } else if (inputCall.Length == 0) Set(Phase.Working,L10n.T("ev.codex_toolcall"),time);
                     } else if (sub == "function_call_output" || sub == "custom_tool_call_output") {
                         if (inputCall.Length > 0 && Json.Text(p,"call_id") == inputCall) inputCall = "";
-                        if (inputCall.Length == 0) Set(Phase.Working,"도구 결과를 받고 작업을 이어가고 있습니다.",time);
-                    } else if (sub == "reasoning" && inputCall.Length == 0) Set(Phase.Working,"최근 추론 이벤트를 확인했습니다.",time);
+                        if (inputCall.Length == 0) Set(Phase.Working,L10n.T("ev.codex_tooloutput"),time);
+                    } else if (sub == "reasoning" && inputCall.Length == 0) Set(Phase.Working,L10n.T("ev.codex_reasoning"),time);
                     // Never inspect tool arguments, message text, or an arbitrary 'approval' substring.
                 }
             } else {
@@ -78,12 +78,12 @@ namespace DeskMates {
                 string cwd = Json.Text(d,"cwd"); if (cwd.Length > 0) Value.Directory = cwd;
                 if (type == "ai-title") { Value.Title = Json.Text(d,"aiTitle"); return; }
                 if (type == "custom-title") { Value.Title = Json.Text(d,"customTitle"); return; }
-                if (type == "user") Set(Phase.Working,"최근 입력 또는 도구 결과를 확인했습니다.",time);
+                if (type == "user") Set(Phase.Working,L10n.T("ev.claude_user"),time);
                 if (type == "assistant") {
                     var msg = Json.Obj(d,"message"); string stop = Json.Text(msg,"stop_reason");
-                    if (stop == "end_turn") Set(Phase.Done,"응답 종료를 확인했습니다. 다음 입력을 기다립니다.",time);
-                    else if (stop == "tool_use") Set(Phase.Working,"도구를 사용하는 중입니다.",time);
-                    else Set(Phase.Working,"최근 응답 생성 기록을 확인했습니다.",time);
+                    if (stop == "end_turn") Set(Phase.Done,L10n.T("ev.claude_end"),time);
+                    else if (stop == "tool_use") Set(Phase.Working,L10n.T("ev.claude_tool"),time);
+                    else Set(Phase.Working,L10n.T("ev.claude_reply"),time);
                 }
             }
         }
@@ -113,6 +113,7 @@ namespace DeskMates {
     public sealed class Monitor {
         public string CodexRoot, ClaudeRoot;
         public string Health = "";
+        public bool HealthBad; // true while the last scan could not read some records
         public DateTime Scanned;
         sealed class Cached { public long Length; public DateTime Write; public Session Value; }
         readonly Dictionary<string,Cached> cache = new Dictionary<string,Cached>(StringComparer.OrdinalIgnoreCase);
@@ -120,6 +121,9 @@ namespace DeskMates {
         List<string> codexPaths = new List<string>();
         DateTime discovered = DateTime.MinValue;
         public Monitor(string codex, string claude) { CodexRoot=codex; ClaudeRoot=claude; }
+        // Evidence text is cached per log file; after a language change the cache is emptied so it is written again.
+        volatile bool resetRequested;
+        public void ResetCache() { resetRequested=true; } // cleared by the next Scan on its own thread
         Session Read(string path, string provider) {
             var info = new FileInfo(path); Cached c;
             if (cache.TryGetValue(path,out c) && c.Length == info.Length && c.Write == info.LastWriteTimeUtc) return c.Value.Copy();
@@ -161,6 +165,7 @@ namespace DeskMates {
             foreach(var key in cache.Keys.ToList()) if (!keep.Contains(key) && !key.StartsWith(ClaudeRoot,StringComparison.OrdinalIgnoreCase)) cache.Remove(key);
         }
         public List<Session> Scan(DateTime now) {
+            if (resetRequested) { resetRequested=false; cache.Clear(); discovered=DateTime.MinValue; }
             var result = new List<Session>(); int errors=0;
             try { if ((now-discovered).TotalSeconds>=20) Discover(now); } catch { errors++; }
             foreach(string path in codexPaths) {
@@ -169,11 +174,11 @@ namespace DeskMates {
                     if(titles.TryGetValue(s.Id,out title)) s.Title=title;
                     // Logs do not prove a Codex process is still alive. Age the state explicitly.
                     if (s.State==Phase.Working && (now-s.Updated).TotalMinutes>5) {
-                        s.State=Phase.Unknown; s.Evidence="5분 넘게 새 작업 기록이 없습니다. 실행 여부는 확인되지 않았습니다.";
+                        s.State=Phase.Unknown; s.Evidence=L10n.T("ev.stale_working");
                     }
                     if (s.State==Phase.Done && (now-s.Updated).TotalMinutes>3) s.State=Phase.Idle;
                     if (s.State==Phase.NeedsInput && (now-s.Updated).TotalMinutes>30) {
-                        s.State=Phase.Unknown; s.Evidence="입력 요청 기록 이후 30분 동안 새 기록이 없습니다. 원래 세션을 확인해 주세요.";
+                        s.State=Phase.Unknown; s.Evidence=L10n.T("ev.stale_input");
                     }
                     FillTitle(s); result.Add(s);
                 } catch { errors++; }
@@ -194,33 +199,33 @@ namespace DeskMates {
                     string status=Json.Text(registry,"status");
                     if(status=="idle") {
                         s.State=s.State==Phase.Done && (now-s.Updated).TotalMinutes<3 ? Phase.Done : Phase.Idle;
-                        s.Evidence="실행 중인 Claude 프로세스와 idle 상태를 확인했습니다.";
+                        s.Evidence=L10n.T("ev.claude_idle");
                     } else if(status=="busy" || status=="working" || status=="running") {
-                        s.State=Phase.Working; s.Evidence="실행 중인 Claude 프로세스의 상태: "+status;
+                        s.State=Phase.Working; s.Evidence=L10n.F("ev.claude_status",status);
                     } else {
-                        s.State=Phase.Unknown; s.Evidence="현재 상태 값을 해석하지 못했습니다: "+status;
+                        s.State=Phase.Unknown; s.Evidence=L10n.F("ev.claude_unknown",status);
                     }
                     long updated; if(Int64.TryParse(Json.Text(registry,"statusUpdatedAt"),out updated)) s.Updated=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddMilliseconds(updated);
                     FillTitle(s); result.Add(s);
                 } catch { errors++; }
             }
             Scanned=now;
-            Health=errors>0 ? errors+"개 기록을 읽지 못했습니다. 다음 갱신 때 다시 확인합니다." : "로컬 상태를 3초마다 확인합니다.";
+            HealthBad=errors>0; Health=errors>0 ? L10n.F("health.errors",errors) : L10n.T("health.ok");
             return result.OrderBy(s=>Rank(s.State)).ThenByDescending(s=>s.LiveProcess).ThenByDescending(s=>s.Updated).Take(48).ToList();
         }
         public static int Rank(Phase state) { return state==Phase.NeedsInput || state==Phase.Approval ? 0 : state==Phase.Working ? 1 : state==Phase.Done ? 2 : 3; }
         static void FillTitle(Session s) {
-            if(s.Title.Length==0) s.Title=s.Directory.Length>0 ? Path.GetFileName(s.Directory.TrimEnd('\\','/')) : "이름 없는 세션";
+            if(s.Title.Length==0) s.Title=s.Directory.Length>0 ? Path.GetFileName(s.Directory.TrimEnd('\\','/')) : L10n.T("session.untitled");
             if(s.Title.Length>160) s.Title=s.Title.Substring(0,160);
         }
         public static List<Session> DemoSessions() {
             return new List<Session> {
-                new Session { Id="demo-1",Provider="Claude",Title="전투 데이터 정리",State=Phase.Working,Demo=true,Evidence="동작 미리보기입니다. 실제 세션 상태가 아닙니다." },
-                new Session { Id="demo-2",Provider="Codex",Title="데스크톱 위젯 만들기",State=Phase.Done,Demo=true,Evidence="동작 미리보기입니다. 실제 세션 상태가 아닙니다." },
-                new Session { Id="demo-3",Provider="Claude",Title="다음 작업 기다리기",State=Phase.Idle,Demo=true,Evidence="동작 미리보기입니다. 실제 세션 상태가 아닙니다." },
-                new Session { Id="demo-4",Provider="Codex",Title="프로젝트 권한 확인",State=Phase.Approval,Demo=true,Evidence="승인 대기 표현의 미리보기입니다. 실제 승인 감지는 아직 연결하지 않았습니다." },
-                new Session { Id="demo-5",Provider="Claude",Title="회의록 요약하기",State=Phase.Done,Demo=true,Evidence="동작 미리보기입니다. 실제 세션 상태가 아닙니다." },
-                new Session { Id="demo-6",Provider="Codex",Title="빌드 오류 고치기",State=Phase.Working,Demo=true,Evidence="동작 미리보기입니다. 실제 세션 상태가 아닙니다." }
+                new Session { Id="demo-1",Provider="Claude",Title=L10n.T("demo.title.1"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence") },
+                new Session { Id="demo-2",Provider="Codex",Title=L10n.T("demo.title.2"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence") },
+                new Session { Id="demo-3",Provider="Claude",Title=L10n.T("demo.title.3"),State=Phase.Idle,Demo=true,Evidence=L10n.T("demo.evidence") },
+                new Session { Id="demo-4",Provider="Codex",Title=L10n.T("demo.title.4"),State=Phase.Approval,Demo=true,Evidence=L10n.T("demo.evidence_approval") },
+                new Session { Id="demo-5",Provider="Claude",Title=L10n.T("demo.title.5"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence") },
+                new Session { Id="demo-6",Provider="Codex",Title=L10n.T("demo.title.6"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence") }
             };
         }
     }
