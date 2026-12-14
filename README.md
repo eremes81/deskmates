@@ -6,7 +6,7 @@
 
 **내려받기:** [Releases](https://github.com/eremes81/deskmates/releases)에서 `DeskMates-Setup-0.3.1.exe`를 받아 실행합니다. Windows 10 · 11(.NET Framework 4.x 기본 포함)에서 돕니다.
 
-**📚 저자의 책:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)(부크크) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)(한빛미디어, YES24). 자세한 내용은 아래 「저자의 책」에 있습니다.
+**📚 저자의 책:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087)(YES24 전자책) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)(한빛미디어, YES24). 자세한 내용은 아래 「저자의 책」에 있습니다.
 
 Claude Code와 Codex의 세션 상태를 책상에 앉은 SD 캐릭터로 보여 주는 Windows 위젯입니다. 일하는 중이면 노트북을 보고, 끝나면 손을 들고, 쉬는 중이면 눈을 감습니다. Codex로 만든 첫 시제품 0.1을 바탕으로 다섯 가지를 바꿨습니다. 0.2는 앞의 세 가지까지이고, 0.3에서 캐릭터 12명과 무작위 배정을, 0.3.1에서 언어 선택을 더했습니다.
 
@@ -88,7 +88,7 @@ Claude Code와 Codex의 세션 상태를 책상에 앉은 SD 캐릭터로 보여
 
 | 책 | 내용 |
 | --- | --- |
-| 📖 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』(부크크, 2026) | 게임 기획 실무에 AI · 클로드 코드를 쓰는 방법을 실제 업무 사례로 정리한 책입니다. 전문을 [GitHub](https://github.com/eremes81/game-design-ai-practice)에서 무료로 읽을 수 있습니다. 구매: [종이책](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) · [PDF 전자책](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)(부크크) · [YES24 전자책](https://www.yes24.com/product/goods/192113087) |
+| 📖 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』(부크크, 2026) | 게임 기획 실무에 AI · 클로드 코드를 쓰는 방법을 실제 업무 사례로 정리한 책입니다. 전문을 [GitHub](https://github.com/eremes81/game-design-ai-practice)에서 무료로 읽을 수 있습니다. 구매: [YES24 전자책](https://www.yes24.com/product/goods/192113087) · [PDF 전자책](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb) · [종이책](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)(부크크) |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』(한빛미디어, 2026) | 개발자가 아닌 직장인을 위한 AI 업무 설계 책입니다. 구매: [YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## 라이선스

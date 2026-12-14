@@ -13,7 +13,7 @@
 
 **下載：** 從 [Releases](https://github.com/eremes81/deskmates/releases) 下載 `DeskMates-Setup-0.3.1.exe` 並執行。可在 Windows 10 · 11（已內建 .NET Framework 4.x）上執行。
 
-**📚 作者的書：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)（BOOKK，韓文）· [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media，YES24，韓文）。詳見下方「作者的書」。
+**📚 作者的書：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087)（YES24 電子書，韓文）· [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media，YES24，韓文）。詳見下方「作者的書」。
 
 這是一個 Windows 小工具，用坐在書桌前的 SD 角色來顯示 Claude Code 與 Codex 工作階段的狀態。工作階段在工作時，角色看著筆記型電腦；完成時舉起一隻手；休息時閉上眼睛。以用 Codex 做出的第一個原型 0.1 為基礎，改了五個地方。0.2 包含前三項，0.3 加入 12 個角色與隨機分配，0.3.1 再加入語言選擇。
 
@@ -95,7 +95,7 @@
 
 | 書 | 內容 |
 | --- | --- |
-| 📖 《遊戲策劃實務即用的 AI·Claude Code 活用法》（韓文原版『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』，BOOKK，2026） | 以實際工作案例整理在遊戲企劃實務中運用 AI 與 Claude Code 的方法。繁體中文版全文可在 [GitHub](https://github.com/eremes81/game-design-ai-practice-zh-hant) 免費閱讀。韓文原版：[紙本書](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) · [PDF 電子書](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)（BOOKK）· [YES24 電子書](https://www.yes24.com/product/goods/192113087) |
+| 📖 《遊戲策劃實務即用的 AI·Claude Code 活用法》（韓文原版『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』，BOOKK，2026） | 以實際工作案例整理在遊戲企劃實務中運用 AI 與 Claude Code 的方法。繁體中文版全文可在 [GitHub](https://github.com/eremes81/game-design-ai-practice-zh-hant) 免費閱讀。韓文原版：[YES24 電子書](https://www.yes24.com/product/goods/192113087) · [PDF 電子書](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)· [紙本書](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)（BOOKK） |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』（Hanbit Media，2026，韓文） | 寫給非開發人員上班族的 AI 工作設計書。購買：[YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## 授權條款
