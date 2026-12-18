@@ -1,5 +1,5 @@
 param([switch]$Test)
-# Builds dist\DeskMates.exe (pictures and texts embedded) and dist\DeskMates-Setup-0.3.2.exe (installer carrying the app).
+# Builds dist\DeskMates.exe (pictures and texts embedded) and dist\DeskMates-Setup-0.3.3.exe (installer carrying the app).
 # Needs only the C# compiler that ships with Windows (.NET Framework 4.x).
 $ErrorActionPreference = 'Stop'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -23,7 +23,7 @@ $sources = Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.cs' | F
 if ($LASTEXITCODE -ne 0) { throw 'App compilation failed.' }
 Write-Output "Built $app"
 
-$setup = Join-Path $dist 'DeskMates-Setup-0.3.2.exe'
+$setup = Join-Path $dist 'DeskMates-Setup-0.3.3.exe'
 & $compiler @common "/out:$setup" "/resource:$app,DeskMates.exe" "/resource:$(Join-Path $root 'assets\strings.json'),DeskMates.strings.json" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
     (Join-Path $root 'installer\Setup.cs') (Join-Path $root 'src\L10n.cs')

@@ -139,6 +139,7 @@ namespace DeskMates {
             if (!Directory.Exists(root)) return new string[0];
             try { return Directory.GetFiles(root,pattern,depth); } catch (IOException) { return new string[0]; } catch (UnauthorizedAccessException) { return new string[0]; }
         }
+        static bool IsTrue(Dictionary<string,object> d,string k) { return Json.Text(d,k).Equals("True",StringComparison.OrdinalIgnoreCase); }
         static bool ProcessMatches(Dictionary<string,object> registry) {
             int pid; if (!Int32.TryParse(Json.Text(registry,"pid"),out pid)) return false;
             try {
@@ -185,10 +186,16 @@ namespace DeskMates {
             }
             string projects=Path.Combine(ClaudeRoot,"projects");
             string[] projectDirs=Directory.Exists(projects) ? Directory.GetDirectories(projects) : new string[0];
+            var claude=new List<Session>();
+            var jobs=new Dictionary<string,Session>(StringComparer.OrdinalIgnoreCase);
+            var parked=new List<KeyValuePair<Session,string>>();
             foreach(string path in Files(Path.Combine(ClaudeRoot,"sessions"),"*.json",SearchOption.TopDirectoryOnly)) {
                 try {
                     var registry=Json.Parse(LogReader.SharedText(path));
                     if(!ProcessMatches(registry)) continue;
+                    // 0.3.3: Claude Code keeps spare background processes ready for the next job ("spare": true).
+                    // They hold no conversation, so they are not sessions (measured with Claude Code 2.1.352).
+                    if(IsTrue(registry,"spare")) continue;
                     string id=Json.Text(registry,"sessionId");
                     if(id.Length==0 || id.IndexOfAny(Path.GetInvalidFileNameChars())>=0) continue;
                     string log=projectDirs.Select(p=>Path.Combine(p,id+".jsonl")).FirstOrDefault(File.Exists);
@@ -196,6 +203,13 @@ namespace DeskMates {
                     s.Id=id; s.LiveProcess=true; s.Directory=Json.Text(registry,"cwd");
                     int pid; if(Int32.TryParse(Json.Text(registry,"pid"),out pid)) s.Pid=pid;
                     s.Name=Json.Text(registry,"name"); s.Entrypoint=Json.Text(registry,"entrypoint");
+                    string job=Json.Text(registry,"jobId");
+                    // 0.3.3: before the log has a title, the registry name is the session name; a bare job id is not.
+                    if(s.Title.Length==0 && s.Name.Length>0 && !s.Name.Equals(job,StringComparison.OrdinalIgnoreCase)
+                        && !id.StartsWith(s.Name,StringComparison.OrdinalIgnoreCase)) s.Title=s.Name;
+                    if(job.Length>0) jobs[job]=s;
+                    string parkedJob=Json.Text(registry,"parkedJobId");
+                    if(parkedJob.Length>0) parked.Add(new KeyValuePair<Session,string>(s,parkedJob));
                     string status=Json.Text(registry,"status");
                     if(status=="idle") {
                         s.State=s.State==Phase.Done && (now-s.Updated).TotalMinutes<3 ? Phase.Done : Phase.Idle;
@@ -213,9 +227,20 @@ namespace DeskMates {
                         s.State=Phase.Unknown; s.Evidence=L10n.F("ev.claude_unknown",status);
                     }
                     long updated; if(Int64.TryParse(Json.Text(registry,"statusUpdatedAt"),out updated)) s.Updated=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddMilliseconds(updated);
-                    FillTitle(s); result.Add(s);
+                    claude.Add(s);
                 } catch { errors++; }
             }
+            // 0.3.3: a terminal session sent to the background names the job that carries on its conversation
+            // ("parkedJobId"). The job has no window of its own, and the terminal stays idle while it shows the job.
+            // One desk: the job's state and title, the terminal's window for the click.
+            foreach(var pair in parked) {
+                Session host=pair.Key, job;
+                if(!jobs.TryGetValue(pair.Value,out job) || ReferenceEquals(job,host)) continue;
+                host.State=job.State; host.Evidence=job.Evidence; host.Updated=job.Updated;
+                if(job.Title.Length>0) host.Title=job.Title;
+                claude.Remove(job);
+            }
+            foreach(var s in claude) { FillTitle(s); result.Add(s); }
             Scanned=now;
             HealthBad=errors>0; Health=errors>0 ? L10n.F("health.errors",errors) : L10n.T("health.ok");
             return result.OrderBy(s=>Rank(s.State)).ThenByDescending(s=>s.LiveProcess).ThenByDescending(s=>s.Updated).Take(48).ToList();

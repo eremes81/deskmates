@@ -66,6 +66,7 @@ namespace DeskMates {
                 File.WriteAllText(Path.Combine(registryDir,me.Id+".json"),"{\"pid\":"+me.Id+",\"sessionId\":\"fixture-claude\",\"cwd\":\"C:\\\\work\\\\demo\",\"procStart\":\""+me.StartTime.ToUniversalTime().ToFileTimeUtc()+"\",\"name\":\"테스트 이름\",\"entrypoint\":\"cli\",\"status\":\"idle\"}",new UTF8Encoding(false));
                 var found=new Monitor(codex,claude).Scan(DateTime.UtcNow).FirstOrDefault(x=>x.Provider=="Claude");
                 Check(found!=null && found.Pid==me.Id && found.Name=="테스트 이름" && found.Entrypoint=="cli" && found.LiveProcess,"Claude registry fields reach the session");
+                Check(found!=null && found.Title=="테스트 이름","Registry name titles a session whose log has no title yet");
                 // 0.3.2: an open permission prompt or question is written as status "waiting" with a reason.
                 Func<string,Session> waiting=reason=>{
                     File.WriteAllText(Path.Combine(registryDir,me.Id+".json"),"{\"pid\":"+me.Id+",\"sessionId\":\"fixture-claude\",\"cwd\":\"C:\\\\work\\\\demo\",\"procStart\":\""+me.StartTime.ToUniversalTime().ToFileTimeUtc()+"\",\"status\":\"waiting\""+(reason==null?"":",\"waitingFor\":\""+reason+"\"")+"}",new UTF8Encoding(false));
@@ -80,6 +81,32 @@ namespace DeskMates {
                 var bare=waiting(null);
                 Check(bare!=null && bare.State==Phase.NeedsInput,"Waiting without a reason asks for the user");
                 Check(Monitor.Rank(Phase.Approval)<Monitor.Rank(Phase.Working),"Permission requests come first on the desks");
+                // 0.3.3: spare background processes, a terminal session parked into a background job (Claude Code 2.1.352 records).
+                File.Delete(Path.Combine(registryDir,me.Id+".json"));
+                string procStart=me.StartTime.ToUniversalTime().ToFileTimeUtc().ToString();
+                Func<string,string,string> entry=(file,body)=>{
+                    string p=Path.Combine(registryDir,file+".json");
+                    File.WriteAllText(p,"{\"pid\":"+me.Id+",\"procStart\":\""+procStart+"\",\"cwd\":\"C:\\\\work\\\\demo\",\"entrypoint\":\"cli\","+body+"}",new UTF8Encoding(false));
+                    return p;
+                };
+                Func<List<Session>> desks=()=>new Monitor(codex,claude).Scan(DateTime.UtcNow).Where(x=>x.Provider=="Claude").ToList();
+                string spare=entry("spare","\"sessionId\":\"06110dc7-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"06110dc7\",\"jobId\":\"06110dc7\",\"spare\":true,\"unwatched\":true,\"status\":\"idle\"");
+                Check(desks().Count==0,"A spare background process is not a session");
+                string hostBody="\"sessionId\":\"a4b04547-0000-4000-8000-000000000000\",\"kind\":\"interactive\",\"name\":\"회의록 정리\",\"status\":\"idle\",\"statusUpdatedAt\":1797567210169,\"parkedJobId\":\"f7a4a1cd\"";
+                string host=entry("host",hostBody);
+                string job=entry("job","\"sessionId\":\"f7a4a1cd-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"회의록 정리\",\"jobId\":\"f7a4a1cd\",\"status\":\"busy\",\"statusUpdatedAt\":1797567880824");
+                var merged=desks();
+                Check(merged.Count==1 && merged[0].Id.StartsWith("a4b04547") && merged[0].State==Phase.Working && merged[0].Title=="회의록 정리","A terminal session parked into a background job is one desk with the job's state");
+                File.Delete(host);
+                var alone=desks();
+                Check(alone.Count==1 && alone[0].Id.StartsWith("f7a4a1cd") && alone[0].State==Phase.Working,"A background job whose terminal closed keeps its own desk");
+                entry("job","\"sessionId\":\"f7a4a1cd-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"f7a4a1cd\",\"jobId\":\"f7a4a1cd\",\"status\":\"busy\"");
+                alone=desks();
+                Check(alone.Count==1 && alone[0].Title=="demo","A bare job id is not used as a title");
+                File.Delete(job); entry("host",hostBody);
+                var back=desks();
+                Check(back.Count==1 && back[0].Id.StartsWith("a4b04547") && back[0].State==Phase.Idle,"After the background job ends the terminal session shows its own state");
+                foreach(string f in new[] { spare,host,job }) File.Delete(f);
             }
             Check(Navigator.Open(new Session { Provider="Claude",Demo=true })=="","Preview sessions never navigate");
             Check(Navigator.Open(new Session { Provider="Claude",Pid=0 }).Length>0,"Missing Claude pid gives a message instead of a jump");
