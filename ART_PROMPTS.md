@@ -175,3 +175,201 @@ ROW 2, middle: LEFT, LEFT, LEFT, LEFT. All four seated characters turn their hea
 ROW 3, bottom: RIGHT, RIGHT, RIGHT, RIGHT. All four seated characters turn their heads and upper bodies to the viewer's RIGHT in a clear three-quarter view, both eyes visible. Noses point right and both pupils look distinctly right, horizontally away from the laptop at a neighbor off the RIGHT edge of each cell. Bright open-mouth smiles mid-sentence. One hand on the RIGHT side of the picture at shoulder height, palm facing up like a small tray, relaxed fingers extending horizontally RIGHT in a friendly explaining gesture. The other hand rests on the desk. Keep every laptop on the viewer's LEFT, never mirror the furniture.
 
 Make the conversational turns unmistakable even at 214 x 214 sprite size. No front-facing chatting poses, no full profiles, no waving, no raised hand above the head, no vertical stop gestures. Fully opaque characters and furniture on true transparent alpha. Exactly 12 complete desk-character sprites, one person per cell. The colleague is never drawn. No speech bubbles, text, music notes, hearts, symbols, exclamation or question marks, papers, labels, logos, ground, background scene, shadow plates, checkerboard pattern or watermark.
+
+## 캐릭터 추가 8명 · 모두 여자 (0.3.7, 2026-12-21 KST)
+
+사용자 요청(「캐릭터 8명 정도 더 · Codex 하청으로」 · 「다 여자로」)으로 Codex의 built-in 이미지 생성을 두 단계로 맡겼다. 1단계는 새 4명씩 두 장의 기본 세 자세(작업 · 손 들기 · 휴식)로, 기준 그림은 지금 그림판의 1 ~ 4번 4 × 3 칸과 기존 12명 한 줄(겹침 확인용), 앱 화면이다. 실제 표시 크기로 20명을 늘어놓아 보니 14번(연두 짧은 픽시 컷) · 20번(투톤 늑대컷)이 남자로 읽혀, 두 사람만 긴 머리로 바꿔 다시 맡겼다(네 명 시트를 다시 그리게 하고 그 사람의 열만 씀). 캐릭터마다 칸 경계에 닿지 않는 후보의 열을 골라 4 × 3 두 장으로 섞은 뒤, 2단계는 그 두 장을 `tools/add_characters.py`로 정렬한 칸을 기준 그림으로 붙여 권한 요청(0.3.2와 같은 지시) · 이야기(0.3.6과 같은 지시)를 4명씩 그리게 했다. 2단계 시트는 1행을 책상 맞춤용으로만 쓰고 2 · 3행을 쓴다. `tools/add_characters.py`가 그림판 13 ~ 20열로 붙였다(배율 0.963 ~ 0.995, 잘린 칸 0, 기존 12명 바이트 그대로). 아래는 고른 후보에 실제로 쓴 프롬프트 전문이다.
+
+### 13 · 16번 기본 세 자세 (진홍 긴 머리 · 코발트 만두머리) — girls_A 후보 1
+
+Transparent background. Use case: stylized-concept. Asset type: a transparent sprite atlas of cute super-deformed (SD) anime characters using laptops at desks for a Windows desktop toy widget.
+
+Use the attached sheet as the exact STYLE AND LAYOUT REFERENCE. Replace the four seated characters with FOUR NEW female characters across all three rows, preserving the reference's composition, poses, perspective, furniture and scale. Match its polished Korean/Japanese chibi anime rendering, big sparkling eyes, two-head proportions, delicate fine outlines, glossy layered hair, softly blushed cheeks, detailed fabric and soft painted shading. The new sheet should look like a seamless extension of the same set.
+
+One landscape 4:3 canvas. EXACT regular grid of 4 columns by 3 rows, twelve equal square cells, no visible grid lines. Each cell contains exactly one whole small warm wooden desk with rounded corners and two short visible legs, one dark grey laptop on the viewer's LEFT, one brown chair and one large-headed adorable anime office girl. Preserve the exact furniture design, size and placement from the reference in all twelve cells. Align the four desks on one level in each row. Within each square, desk feet at 96% of cell height, content between 10% and 90% of cell width, highest point of hair or accessory at about 4% of cell height. Leave transparent gutters on all sides. Keep even the buns, waving hands and bottom desk feet entirely inside their own cells. The program slices the image at exact quarters horizontally and exact thirds vertically.
+
+Each COLUMN is one consistent identity, repeated vertically with identical hair, skin tone, accessories, outfit and size. From left to right:
+1. Young woman with long straight deep crimson-red hair and a black ribbon headband, grey plaid jacket over a black turtleneck.
+2. Girl with warm copper-tan skin, a short lime-green pixie cut and a yellow lightning-bolt hairclip, wearing a white-and-lime windbreaker.
+3. Girl with very pale platinum-blonde long hair, the upper half gathered into one big high round bun with a pink scrunchie, the lower half flowing down long. White puff-sleeve blouse with a pink ribbon tie.
+4. Girl with cobalt-blue hair styled into two round space buns with small white cloud hairclips, wearing a white lab coat over a cobalt-blue T-shirt.
+
+Each ROW is one clear pose across all four columns, following the reference:
+TOP ROW: All four typing on the laptop keyboard with both hands down, eyes open, focused gentle expressions.
+MIDDLE ROW: All four smiling broadly with open happy mouths, each waving ONE hand beside her head on the viewer's right. Show the entire open palm facing the viewer, fingers spread and clearly legible, separate from the hair. Keep the other hand on the keyboard, desk and laptop exactly aligned with row one. All four raised hands must stay inside their own squares.
+BOTTOM ROW: All four resting with eyes gently closed, both hands down beside the laptop, sleepy contented expressions.
+
+Render exactly 12 complete fully opaque desk-character sprites on true transparent alpha, with transparent space under the desks. No floor, shadow plates, background scene, checkerboard graphic, labels, text, logos, floating symbols, speech bubbles, checkmarks or watermarks. No boys. Do not reuse the original cast's hair or costumes. No animal-ear headwear, headphones, glasses, star or leaf clips, white-ribbon pigtails, sailor collars, mustard or mint hoodies. No overlap or cropping.
+
+### 15번 기본 세 자세 (백금발 똥머리) — girls_A 후보 2
+
+Transparent background. Use case: stylized-concept. Asset type: a transparent sprite atlas of cute super-deformed (SD) anime characters using laptops at desks for a Windows desktop toy widget.
+
+Use the attached sheet as the exact STYLE AND LAYOUT REFERENCE. Replace the four seated characters with FOUR NEW female characters across all three rows, preserving the reference's composition, poses, perspective, furniture and scale. Match its polished Korean/Japanese chibi anime rendering, big sparkling eyes, two-head proportions, delicate fine outlines, glossy layered hair, softly blushed cheeks, detailed fabric and soft painted shading. The new sheet should look like a seamless extension of the same set.
+
+One landscape 4:3 canvas. EXACT regular grid of 4 columns by 3 rows, twelve equal square cells, no visible grid lines. Each cell contains exactly one whole small warm wooden desk with rounded corners and two short visible legs, one dark grey laptop on the viewer's LEFT, one brown chair and one large-headed adorable anime office girl. Preserve the exact furniture design, size and placement from the reference in all twelve cells. Align the four desks on one level in each row. Within each square, desk feet at 96% of cell height, content between 10% and 90% of cell width, highest point of hair or accessory at about 4% of cell height. Leave transparent gutters on all sides. Keep even the buns, waving hands and bottom desk feet entirely inside their own cells. The program slices the image at exact quarters horizontally and exact thirds vertically.
+
+Each COLUMN is one consistent identity, repeated vertically with identical hair, skin tone, accessories, outfit and size. From left to right:
+1. Young woman with long straight deep crimson-red hair and a black ribbon headband, grey plaid jacket over a black turtleneck.
+2. Girl with warm copper-tan skin, a short lime-green pixie cut and a yellow lightning-bolt hairclip, wearing a white-and-lime windbreaker.
+3. Girl with very pale platinum-blonde long hair, the upper half gathered into one big high round bun with a pink scrunchie, the lower half flowing down long. White puff-sleeve blouse with a pink ribbon tie.
+4. Girl with cobalt-blue hair styled into two round space buns with small white cloud hairclips, wearing a white lab coat over a cobalt-blue T-shirt.
+
+Each ROW is one clear pose across all four columns, following the reference:
+TOP ROW: All four typing on the laptop keyboard with both hands down, eyes open, focused gentle expressions.
+MIDDLE ROW: All four smiling broadly with open happy mouths, each waving ONE hand beside her head on the viewer's right. Show the entire open palm facing the viewer, fingers spread and clearly legible, separate from the hair. Keep the other hand on the keyboard, desk and laptop exactly aligned with row one. All four raised hands must stay inside their own squares.
+BOTTOM ROW: All four resting with eyes gently closed, both hands down beside the laptop, sleepy contented expressions.
+
+Render exactly 12 complete fully opaque desk-character sprites on true transparent alpha, with transparent space under the desks. No floor, shadow plates, background scene, checkerboard graphic, labels, text, logos, floating symbols, speech bubbles, checkmarks or watermarks. No boys. Do not reuse the original cast's hair or costumes. No animal-ear headwear, headphones, glasses, star or leaf clips, white-ribbon pigtails, sailor collars, mustard or mint hoodies. No overlap or cropping.
+
+### 14번 기본 세 자세 (연두 옆 포니테일, 다시 그림) — girls_A2 후보 2
+
+Transparent background. Use case: stylized-concept. Asset type: a transparent sprite atlas of cute SD characters using laptops at desks for a Windows desktop toy widget.
+
+Use the attached 4-column, 3-row sheet as the STYLE AND LAYOUT REFERENCE. Replace the people in all twelve positions with FOUR NEW female characters, one identity per column. Match the reference's polished Korean/Japanese chibi anime rendering, two-head proportions, very large heads, big sparkling eyes, long eyelashes, fine brows, delicate clean linework, subtle blush, soft painted hair highlights and fabric shading. Preserve the reference camera angle, scale and framing, the exact small warm wooden desks with rounded edges and two short visible legs, the open dark grey laptops on the viewer's LEFT, and the brown chairs behind the girls. Each sprite must look like it belongs next to the reference sprites in the same app.
+
+One landscape 4:3 canvas. EXACTLY FOUR COLUMNS across and THREE ROWS down, twelve equal SQUARE cells, no grid lines. Each square contains one complete separate girl sitting at one complete desk with one laptop and one chair. Keep the same size and relative position in every cell. In each square the top of the hair including buns, ribbon and clips is about 4% from the top, all content fits between about 10% and 90% of the width, tabletop at about 81% of the height and bottom of the desk feet at 96%. Leave clear transparent space around every sprite on all four sides, including above the top row and below the bottom row. Nothing clipped, touching or crossing a cell boundary. Keep all four desks aligned to a single baseline in each row. Equal spacing matters because a program slices the sheet.
+
+Four consistent identities, left to right, repeated in exactly this order in EVERY row:
+COLUMN 1: Young woman with long straight crimson-red hair, a black ribbon headband with a black bow, a grey plaid jacket over a black turtleneck.
+COLUMN 2: Girl with warm copper-tan skin, long bright lime-green hair tied in a high side ponytail that cascades below her shoulder, a yellow lightning-bolt hairclip, long eyelashes, small gold stud earrings and a white-and-lime windbreaker. Keep her long side ponytail and tan complexion clear in each pose.
+COLUMN 3: Girl with very pale platinum-blonde long hair, the upper half tied into a single big high bun with a pink scrunchie, the rest hanging long and loose. White puff-sleeve blouse with a pink ribbon tie.
+COLUMN 4: Girl with cobalt-blue hair in two symmetrical round space buns, a small white cloud hairclip and a white lab coat over a cobalt-blue T-shirt.
+Keep each girl's face, colors, hairstyle, accessories and clothing identical vertically. Make all four distinctly feminine and recognizable at small widget size.
+
+ROW 1, all four WORKING: eyes open with gentle focused expressions, both hands down typing on the laptop keyboard.
+ROW 2, all four WAVING: eyes open and big cheerful open-mouth smiles. Each girl raises exactly ONE hand beside her head on the viewer's right, waving with her entire open palm clearly visible, fingers spread, fully inside the square. The other hand stays down at the laptop. Desks and laptops stay exactly in place.
+ROW 3, all four RESTING: both eyes gently closed with relaxed lashes, sleepy contented smiles, both hands resting down by the laptop. No raised hands in this row.
+
+Opaque characters and furniture on true transparent PNG alpha. No ground plane, shadow pads, scenery, background fill, labels, text, logos, floating symbols, speech bubbles, checkmarks, watermarks or borders. No boys, boyish short hair, thick eyebrows, animal ears, headphones, hats, glasses, star or leaf hairpins, white ribbon pigtails, sailor collars, mustard or mint hoodies. Exactly 12 complete, separate desk-character sprites in a precise 4 by 3 grid.
+
+### 17 ~ 19번 기본 세 자세 (청록 히메컷 · 산호 단발 베레모 · 캐러멜 땋은 머리) — girls_B 후보 1
+
+Transparent background. Use case: stylized-concept. Asset type: a transparent sprite atlas of cute chibi girls working at laptops for a Windows desktop toy widget.
+
+Use the attached 4-column by 3-row sheet as the exact STYLE AND LAYOUT REFERENCE. Keep the same framing and all twelve furniture sets in place. Replace the four original people with FOUR NEW female characters, all girls. Match the reference's polished Korean/Japanese chibi anime illustration, big sparkling eyes, two-head proportions, delicate tapered linework, soft painted shading, subtle blush, hair highlights, detailed fabric and warm wood. Match the reference's exact desk, dark grey laptop on the viewer's left and brown chair design, size, viewing angle and placement.
+
+One landscape 4:3 canvas. EXACT strict regular grid of 4 columns by 3 rows. All 12 invisible cells are equal squares. No grid lines. Each cell contains exactly one entire small warm wooden desk with both feet, one open dark grey laptop, one brown chair and one large-headed adorable anime girl seated behind the desk. Keep the desk feet at 96% of each cell's height, content approximately between 10% and 90% of its width, and top of head including hats and hair accessories at about 4% of its height. Leave transparent gutters all around each sprite, including above the top row and below the bottom row. Nothing clipped or crossing any cell boundary. Desk heights and horizontal positions must match the template in every row. Strict equal placement matters because the sheet is sliced by a program.
+
+Four consistent identities, in this exact order from left to right in EVERY row:
+Column 1: Girl with long straight turquoise hair in a hime cut, blunt straight bangs and sharply cut straight side locks, red camellia flower hairpin, navy sweater with a white shirt collar.
+Column 2: Girl with a coral-peach bob with blunt straight bangs, a rust-red beret, an olive pinafore dress with visible straps over a striped tee.
+Column 3: Girl with deep brown skin and honey-caramel hair in two low braids, a yellow bandana headband and a denim jacket.
+Column 4: Girl with a layered two-tone wolf cut, charcoal grey on top with vivid hot magenta underneath, small silver hoop earrings and an oversized black hoodie with magenta drawstrings.
+
+Keep each girl's face, hair, skin tone, accessories, clothes and scale identical down her column. Follow the reference poses precisely.
+ROW 1, working: All four have eyes open and focused gentle expressions, both hands down typing on their laptop keyboards.
+ROW 2, finished: All four smile brightly with open mouths and raise ONE hand cheerfully beside their heads on the viewer's right, waving with an open palm clearly facing the viewer. The whole raised hand including fingertips stays inside its own cell, clearly visible. The other hand remains at the laptop. Do not move the desks or laptops.
+ROW 3, resting: All four have both eyes gently closed, sleepy contented little smiles and both hands lowered to rest by the laptop.
+
+Exactly 12 complete desk-character sprites. Fully opaque characters and furniture on true transparent alpha. No ground, shadow plates, background scene, labels, text, logos, symbols, speech bubbles, checkmarks or watermark. No boys, animal-ear headwear, headphones, round glasses, star clips, leaf clips, white ribbons on pigtails, sailor collars, mustard hoodies or mint hoodies.
+
+### 20번 기본 세 자세 (투톤 긴 머리, 다시 그림) — girls_B2 후보 1
+
+Reference: ref/style_reference_characters.png
+transparent_background: true
+Prompt:
+Transparent background. Use case: stylized-concept. Asset type: a transparent sprite atlas of adorable SD chibi girls using laptops at desks for a Windows desktop toy widget.
+
+Use the supplied transparent sheet as the exact STYLE AND LAYOUT TEMPLATE. Replace its four people in all three rows with the FOUR NEW GIRLS described below. Preserve the reference's polished Korean/Japanese chibi anime rendering, two-head proportions, very large expressive sparkling eyes, long delicate eyelashes, fine dark colored outlines, soft painted shading, subtle blush, glossy hair highlights, and detailed fabric. Keep the same viewing angle, poses, head sizes and furniture. All four girls must read distinctly even when a cell is displayed at 214 x 214.
+
+One landscape 4:3 transparent PNG. Exactly FOUR columns across and THREE rows down, 12 sprites. Use an invisible regular grid of identical SQUARE cells like the reference. Each cell contains exactly one complete seated girl, one warm wooden desk with a softly rounded top and two short visible feet, one open dark grey laptop on the viewer's LEFT, and one brown chair behind her. Repeat the reference furniture in exactly the same design, size and position within every cell. Place the top of the head including hair, hat or accessories at about 4% of cell height, the tabletop at about 81%, and the bottom of both desk feet at 96%. Keep the complete silhouette including hands between about 10% and 90% of cell width. Leave clear transparent gutters around each sprite on all four sides. No part may touch another sprite, cross a cell boundary or be cropped at the canvas edges. No extra outer padding. The sheet will be sliced by a program.
+
+Lock each new identity to its own column from top to bottom. In every row the SAME four girls appear in this order from left to right:
+COLUMN 1: Girl with long straight turquoise hair in a hime cut, blunt straight bangs and sharply cut cheek-length sidelocks, a red camellia flower hairpin, navy sweater with a white shirt collar.
+COLUMN 2: Girl with a coral-peach bob with straight bangs, rust-red beret and an olive pinafore dress with visible straps over a striped tee.
+COLUMN 3: Girl with deep brown skin, honey-caramel hair in two LOW braids, a yellow bandana headband and a blue denim jacket. Keep her deep brown skin tone consistent on face and hands.
+COLUMN 4: Girl with long layered two-tone hair falling well past her shoulders, charcoal grey outer hair and clearly visible hot magenta inner layers, long eyelashes, small silver hoop earrings and an oversized black hoodie with magenta drawstrings.
+
+Keep the faces, hair, accessories, skin tones, clothes, scale and furniture consistent down each column. Only the action and expression change by row.
+TOP ROW: All four girls typing with BOTH hands down on their laptop keyboards, eyes open, focused gentle expressions.
+MIDDLE ROW: All four girls smiling broadly with eyes open, each waving exactly ONE hand up beside her head on the viewer's right, palm facing the viewer, fingers clearly visible and fully inside her cell. Keep the other hand down at the keyboard. Keep the desks and laptops aligned exactly as in the top row.
+BOTTOM ROW: All four girls resting with both eyes gently closed, sleepy contented smiles and both hands down by the laptop. Keep all four desks complete to the bottom of both feet.
+
+Fully opaque characters and furniture on genuine transparent alpha. No drawn checkerboard, colored backdrop, floor, shadow plates, scenery, grid lines, labels, text, logos, symbols, speech bubbles, checkmarks or watermark. No extra characters. No boys, boyish short cuts, heavy eyebrows, animal-ear headwear, headphones, glasses, star or leaf hairpins, white hair ribbons, sailor collars, mustard or mint hoodies. Exactly twelve complete separated desk sprites.
+
+### 13 ~ 16번 권한 요청 — perm_A 후보 1
+
+referenced_image_paths: ["ref/current_sheet.png"]
+transparent_background: true
+
+Transparent background. Use case: stylized-concept. Asset type: a cute chibi SD character sprite atlas for a Windows desktop widget, with the characters sitting at desks using laptops. Edit the attached transparent 4-by-3 sprite sheet in place. Keep the entire top row as the registration reference. Change the poses in the middle and bottom rows to two frames of the same two-handed action of presenting a paper document for permission. The four women and girls are exactly the SAME FOUR characters as in the attached sheet. Preserve each face, eye color, hair length, hairstyle, accessories, skin tone, outfit, colors, silhouette and scale. Closely match the original polished Korean/Japanese chibi anime art, big sparkling eyes, two-head proportions, delicate colored linework, fine hair highlights and soft painted shading.
+
+One 4:3 landscape PNG canvas like the 1448 x 1086 reference. EXACTLY FOUR columns and THREE rows, twelve equal square cells, no visible grid. Each cell contains one entire isolated desk, laptop, chair and character. Keep the exact small warm wooden desk with two short legs, open dark grey laptop on the viewer's left and brown chair, same size and placement in every cell of all three rows. Desk feet at 96% of cell height, content approximately between 10% and 90% of cell width, top of hair including buns and ribbons at about 4% of cell height. Leave clear transparent gaps between sprites at every cell boundary including above the hair and below the desk feet. Keep paper and hands completely inside each square. Never crop, overlap or connect sprites. The sheet is sliced by a program.
+
+Columns, left to right, in ALL THREE rows, exactly as in the attached sheet:
+1. Young woman with long straight crimson-red hair, black ribbon headband with a large black bow, grey plaid jacket over a black turtleneck.
+2. Girl with warm tan skin and long lime-green hair tied in a high side ponytail that falls past her shoulder, yellow lightning-bolt hairclip, long eyelashes, small gold stud earrings, white-and-lime windbreaker. Keep her long ponytail visible.
+3. Girl with very pale platinum-blonde long hair in a big half-up bun with a pink scrunchie, the rest flowing down, white puff-sleeve blouse with a pink ribbon tie.
+4. Girl with cobalt-blue hair in two round space buns with small white cloud clips, white lab coat over a cobalt tee.
+
+ROW 1, top: all four exactly as in the reference top row, typing on the laptop with both hands, focused gentle expressions, no papers.
+
+ROW 2, middle, asking permission: in all four cells she faces the viewer with hopeful, slightly pleading eyes, eyebrows raised a little and a small shy closed-mouth smile. She presents ONE small plain white rectangular sheet of paper to the viewer with BOTH hands low in front of her chest, just below her chin, above the desk and clear of the laptop. Show two distinct little hands visibly gripping opposite edges of the same sheet, one on the left edge and one on the right edge, fingertips wrapping onto the front. The sheet faces the viewer and has only a few short faint grey straight horizontal rules, no writing.
+
+ROW 3, bottom, asking permission with the document raised HIGHER: in all four cells she leans slightly forward with wide open eager eyes, mouth slightly open, looking directly at the viewer. Move the SAME sheet and BOTH hands clearly UP beside her cheek on the viewer's right, top of paper at eye level. Keep the eyes and mouth visible. Show one hand gripping each side of the paper, both hands raised together, neither hand on the keyboard. Keep the same size, white color and faint grey rules on the paper as in row 2. Keep the rest of the scene registered to row 2. Leave a clear gap under the raised document so its change in height reads at 214 x 214 per sprite.
+
+Exactly 12 complete desk-character sprites, exactly eight papers confined to the middle and bottom rows. Fully opaque characters, white papers and furniture on true transparent alpha. No text, letters, numbers, seals, labels, logos, symbols on the paper, exclamation or question marks, speech bubbles, checkmarks, watermark, ground, background scene, shadow plates or grid lines. No waving, no single-handed paper poses, no extra hands, no sleeping faces.
+
+### 17 ~ 20번 권한 요청 — perm_B 후보 1
+
+Transparent background. Use case: stylized-concept. Asset type: a transparent PNG sprite atlas for a Windows desktop toy widget, cute SD chibi characters seated at desks with laptops. Edit the attached 4-by-3 sprite sheet. Preserve its top row and replace the gestures and expressions in the lower two rows with two frames of presenting a white document for approval. The attached sheet is the exact character and layout reference. Use the SAME FOUR girls, same faces, eye colors, hairstyles, hair lengths, accessories, clothing, colors, scale, and polished Korean/Japanese chibi anime rendering with big sparkling eyes, two-head proportions, delicate linework and soft painted shading.
+
+Keep the original landscape 4:3 canvas layout (reference 1448 x 1086, 362 x 362 per cell). EXACTLY FOUR columns and THREE rows, twelve equal square cells. No visible grid. Each cell contains one complete isolated sprite with its own entire small warm wooden desk, open dark grey laptop on the viewer's left, brown chair and one seated girl. Copy the furniture design, size and placement from the reference in all twelve cells. Within each square keep the desk feet at 96% of cell height, the content between about 10% and 90% of cell width, and the top of the head including accessories at about 4% of cell height. Leave transparent space around every sprite on all sides. Keep every hand, paper, hair tip, hat, desk leg and accessory fully inside its own cell. Never crop, connect or overlap cells. The sheet will be sliced by a program.
+
+Columns from left to right, same girl down each column:
+1. Girl with long straight turquoise hair in a hime cut, blunt bangs and straight side locks, red camellia hairpin, navy sweater with a white collar.
+2. Girl with a coral-peach bob with straight bangs and a rust-red beret, olive pinafore dress over a striped tee.
+3. Girl with deep brown skin and honey-caramel hair in two low braids with a yellow bandana headband, denim jacket.
+4. Girl with long layered two-tone hair past her shoulders, charcoal grey on top with hot magenta underneath, long eyelashes, small silver hoop earrings, oversized black hoodie with magenta drawstrings. Keep her hair long.
+
+ROW 1, TOP — match the reference top row. All four girls typing on the laptop with both hands on the keyboard, focused gentle expressions. No paper in this row.
+
+ROW 2, MIDDLE — asking permission, low pose. All four girls turn to the viewer with hopeful, slightly pleading eyes, gently raised eyebrows and a small shy closed-mouth smile. Each holds ONE small white sheet of paper upright in front of her CHEST just below her chin with BOTH hands, presenting its front to the viewer for approval. Two distinct visible hands grip opposite edges of the same page, small fingers curled over the front. Show a plain white page with only a few faint, straight light grey horizontal lines. Keep the page clearly visible beside the laptop, easy to recognize at 214 x 214 pixels.
+
+ROW 3, BOTTOM — asking permission, HIGH pose. For each of the four girls lift the SAME page with BOTH hands together UP and to the viewer's right BESIDE HER FACE, the top of the page now at eye level and the page alongside her cheek. The change in height from chest to cheek must be obvious. Both arms rise, one forearm reaching across the body so that one visible hand grips each side of the page. Keep both hands off the keyboard. Lean slightly forward, eyes wide and eager, mouth a little open in an enthusiastic appeal. Keep her face visible. Same paper size, shape and faint lines as the middle row. Keep the paper and hands fully inside the cell. The laptop, chair and desk remain stationary across all three rows.
+
+Exactly 12 complete desk-character sprites, with exactly eight two-handed paper poses in the lower two rows. Fully opaque characters, papers and furniture on true transparent alpha. No waving or one-handed poses, no sleeping. No letters, words, numbers, stamps, logos, icons, symbols, speech bubbles, checkmarks, exclamation marks, question marks, labels, watermark, floor, background scenery, shadow plates or drawn checkerboard.
+
+### 13 ~ 16번 이야기 — talk_A 후보 2
+
+Cute chibi characters seated at desks using laptops, transparent PNG sprite atlas for a Windows desktop toy widget. Use case: stylized-concept. Use the attached 4-by-3 sprite sheet as the exact visual and layout reference. Produce ONE landscape 4:3 sheet with the SAME FOUR female characters. Preserve the first row and all twelve furniture setups. Redraw the characters in rows 2 and 3 in two OPPOSITE conversational poses. The reference's waving and sleeping poses are replaced entirely.
+
+EXACTLY FOUR columns by THREE rows, twelve equally sized square cells, no visible grid. Each cell contains one complete isolated character seated in a brown chair at the same small warm wooden desk, with the same open charcoal grey laptop on the viewer's LEFT. Keep the exact desk, chair and laptop design, orientation, size and placement in every cell, including the bottom row. Only the people turn. Align each desk centrally under its character. The sheet will be sliced at the exact quarter-widths and third-heights. Within each square, place the desk feet at 96% of cell height, content between about 10% and 90% of cell width, top of the hair including buns at about 4% of cell height. Leave clear transparent space on every side of every sprite. Keep hair, hands, accessories and both desk feet fully inside each cell. No touching, overlap, cropping or joining between cells.
+
+Keep the reference's faces, hair lengths, hairstyles, accessories, outfits, colors and scale exactly. Match the polished Korean/Japanese chibi anime illustration, two-head proportions, large sparkling eyes, delicate clean linework, glossy strands of hair, softly painted shading and blush. The same person appears three times down each column, in this exact left-to-right order:
+1. Young woman with long straight crimson-red hair, black ribbon bow headband, grey plaid jacket over a black turtleneck.
+2. Girl with warm tan skin and long lime-green hair tied in a high side ponytail cascading well below her shoulder, yellow lightning-bolt hairclip, long eyelashes, small gold stud earrings, white-and-lime windbreaker. Keep her long ponytail in every pose.
+3. Girl with very pale platinum-blonde long hair, half up in a big bun with a pink scrunchie, remaining long hair down her back, white puff-sleeve blouse with a pink ribbon tie.
+4. Girl with cobalt-blue hair in two round space buns with small white cloud clips, white lab coat over a cobalt tee.
+
+ROW 1, TOP: Match the attached top row. All four typing on the laptop with both hands, eyes on the laptop, focused gentle expressions.
+
+ROW 2, MIDDLE: All FOUR look to the viewer's LEFT and chat. Each turns her head and upper body to a clear left-facing three-quarter view, both eyes visible, pupils looking horizontally LEFT past the laptop at an unseen friend at eye level. Bright open-mouth smile mid-sentence. Her friendly explaining hand is on the LEFT side of the image within her cell, just above the laptop at shoulder height, palm facing UP like a little tray, fingers extending horizontally LEFT. The other hand rests on the desk.
+
+ROW 3, BOTTOM: All FOUR look to the viewer's RIGHT and chat. Each turns her head and upper body to a clear right-facing three-quarter view, both eyes visible, pupils looking horizontally RIGHT away from the laptop at an unseen friend at eye level. Bright open-mouth smile mid-sentence. Her friendly explaining hand is on the RIGHT side of the image within her cell at shoulder height, palm facing UP like a little tray, fingers extending horizontally RIGHT. The other hand rests on the desk. The laptop stays on the LEFT in front of her. Do not mirror the furniture.
+
+Make the opposite head turns, sideways gazes and palm-up gestures unmistakable even at small widget size. Exactly 12 complete desk-character sprites, one person per cell. Fully opaque characters and furniture on true transparent alpha. No front-facing chat poses, closed eyes, waving, upright greeting palms or hands above the head. No extra people, speech bubbles, text, music notes, hearts, floating symbols, exclamation or question marks, papers, labels, logos, ground, background scene, shadow plates, checkerboard or watermark.
+
+### 17 ~ 20번 이야기 — talk_B 후보 1
+
+Reference: ref/current_sheet.png
+transparent_background: true
+
+Transparent background. Create a single transparent PNG sprite sheet for a desktop widget showing cute SD chibi characters seated at desks with laptops. Use case: stylized-concept. Edit the attached 4-by-3 sprite sheet. Preserve the top row and all twelve furniture setups. Redraw the poses of the four girls in the middle and bottom rows to show them cheerfully conversing with an unseen neighbor. The key visual difference is a strong sideward gaze and an open palm to SCREEN LEFT across the entire middle row, and to SCREEN RIGHT across the entire bottom row. Directions always mean the viewer's screen.
+
+Keep the attached sheet's exact 4:3 landscape composition, 1448 x 1086 pixels, FOUR equal columns and THREE equal rows of square cells, 12 separate complete sprites, no visible grid. Each cell is 362 x 362. Center the desks at 12.5%, 37.5%, 62.5% and 87.5% of the full canvas width. Keep each sprite within its own square, from approximately 10% to 90% of the cell width, hair or hat top at about 4% of the cell height, desk feet at 96%. Keep clear transparent margins on all four sides of every sprite, including hair, hats, fingertips and desk legs. No cropping or touching between cells. A program will slice the sheet evenly.
+
+Use the SAME FOUR girls as in the reference, one girl per cell. Preserve each face, eye shape and color, hair length and style, ornament, skin tone, clothing, scale and proportions exactly. Match the polished Korean/Japanese chibi anime illustration, large sparkling eyes, two-head proportions, delicate outlines, finely painted hair highlights, soft shading and fabric detail. The same girl repeats vertically in each column in this order from left to right:
+Column 1: long straight turquoise hime-cut hair with blunt bangs and straight sidelocks, red camellia hairpin with green leaves, blue eyes, navy knit sweater with a white collar.
+Column 2: coral-peach bob with straight bangs, rust-red beret, pink eyes, olive pinafore dress over a striped tee.
+Column 3: deep brown skin, honey-caramel hair in two low braids, knotted yellow bandana headband, amber eyes, denim jacket.
+Column 4: long layered two-tone hair flowing past her shoulders, charcoal grey on top and vivid hot magenta underneath, long eyelashes, pink eyes, small silver hoop earrings, oversized black hoodie with magenta drawstrings. Keep her long hair.
+
+TOP ROW, all four typing: reproduce the attached sheet's top row. Both hands at the keyboard, gently focused on the laptop. This row is the alignment reference.
+
+MIDDLE ROW, all four girls talking toward the LEFT edge of the image: turn each head and upper body to a clear three-quarter view facing SCREEN LEFT. Nose and both pupils point distinctly LEFT at a neighbor at eye level, looking past and above the laptop. Bright open-mouth smile mid-sentence. On the LEFT side of each face, just above the laptop lid at shoulder height, extend one hand toward the LEFT, palm facing upward, fingers together loosely outstretched to the LEFT as if explaining something. Other hand rests on the desk to the right of the laptop. All four faces look left, both eyes visible.
+
+BOTTOM ROW, all four girls talking toward the RIGHT edge of the image: turn each head and upper body to a clear three-quarter view facing SCREEN RIGHT. Nose and both pupils point distinctly RIGHT at a neighbor at eye level, away from the laptop. Bright open-mouth smile mid-sentence. On the RIGHT side of each face at shoulder height, extend one hand toward the RIGHT, palm facing upward, fingers together loosely outstretched to the RIGHT in a friendly explaining gesture. Other hand rests on the desk near the keyboard. All four faces look right, both eyes visible.
+
+Only the girls turn. Keep the exact same small warm wooden desk, dark grey open laptop on the viewer's LEFT and brown chair in the exact same positions, size and orientation in every cell of all three rows. Never mirror the furniture. Make the chatting directions easy to read at 214 x 214 per sprite. No front-facing chatting, full profiles, closed eyes, waving, palm facing the viewer, or hands raised above the head. No second person in any cell. No speech bubbles, text, symbols, music notes, hearts, exclamation or question marks, paper, labels, logos, watermark, floor, scenery, cast shadow plates or graphic backdrop. Fully opaque characters and furniture on true transparent alpha, with completely clear space between the 12 sprites.

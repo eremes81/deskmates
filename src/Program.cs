@@ -10,9 +10,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("작은 작업실 · DeskMates")]
 [assembly: AssemblyDescription("Claude Code와 Codex 세션 상태를 책상에 앉은 캐릭터로 보여 주는 위젯")]
 [assembly: AssemblyProduct("작은 작업실 · DeskMates")]
-[assembly: AssemblyVersion("0.3.6.0")]
-[assembly: AssemblyFileVersion("0.3.6.0")]
-[assembly: AssemblyInformationalVersion("0.3.6")]
+[assembly: AssemblyVersion("0.3.7.0")]
+[assembly: AssemblyFileVersion("0.3.7.0")]
+[assembly: AssemblyInformationalVersion("0.3.7")]
 
 namespace DeskMates {
     public static class Program {
@@ -42,12 +42,19 @@ namespace DeskMates {
                 var target=want.Length<4 ? null : monitor.Scan(DateTime.UtcNow).FirstOrDefault(s=>s.Id.StartsWith(want,StringComparison.OrdinalIgnoreCase) || s.Job.Equals(want,StringComparison.OrdinalIgnoreCase));
                 File.WriteAllText(args[2],target==null?L10n.T("diag.no_session"):Navigator.Open(target)); return 0;
             }
+            // Diagnostic (0.3.7): DeskMates.exe --archive-codex <thread id> <file> archives one Codex thread the way the
+            // "close the sessions too" button does, and writes the codex command used and the result.
+            if(args.Length>2 && args[0]=="--archive-codex") {
+                string codexCommand=Navigator.FindCodexCommand();
+                File.WriteAllText(args[2],"codex: "+(codexCommand.Length>0?codexCommand:"(not found)")+"\narchived: "+Navigator.ArchiveCodex(codexCommand,args[1])+"\n"); return 0;
+            }
             SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             try {
                 if(args.Length>2 && args[0]=="--ui-test") return StudioWindow.RunUiTest(monitor,args[1],args[2]);
                 if(args.Length>1 && args[0]=="--snapshot") {
-                    int desks=4; if(args.Length>2) Int32.TryParse(args[2],out desks);
-                    using(var w=new StudioWindow(monitor,true,new Settings(),false)) w.SavePreview(args[1],desks); return 0;
+                    // --snapshot <file> [desks in a row] [rows] (0.3.7: rows)
+                    int desks=4, deskRows=1; if(args.Length>2) Int32.TryParse(args[2],out desks); if(args.Length>3) Int32.TryParse(args[3],out deskRows);
+                    using(var w=new StudioWindow(monitor,true,new Settings(),false)) w.SavePreview(args[1],desks,deskRows); return 0;
                 }
                 bool created; using(var mutex=new Mutex(true,"Local\\DeskMatesPrototype",out created)) {
                     if(!created) {

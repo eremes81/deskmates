@@ -80,6 +80,33 @@ namespace DeskMates {
             Check(StudioWindow.SlotsForWidth(300,1f,12)==3,"Never fewer than three desks");
             Check(StudioWindow.SlotsForWidth(5000,1f,6)==6,"Screen width caps the desk count");
             Check(StudioWindow.MaxSlotsFor(1920,1f)==8 && StudioWindow.MaxSlotsFor(1920,0.8f)==10,"Full HD fits eight desks, ten when compact");
+            // 0.3.7: twelve desks was a fixed cap; now only the screen width limits a row. More sessions wrap onto rows.
+            Check(StudioWindow.MaxSlotsFor(2560,0.8f)==14 && StudioWindow.MaxSlotsFor(3840,1f)==17,"A wide screen fits more than twelve desks in a row");
+            Check(StudioWindow.LogicalHeightFor(1,false)==430 && StudioWindow.LogicalHeightFor(1,true)==355 && StudioWindow.LogicalHeightFor(2,false)==730
+                && StudioWindow.LogicalHeightFor(3,true)==955,"One row keeps the 0.3.6 height and each more row adds 300");
+            Check(StudioWindow.RowsFor(14,12,2)==2 && StudioWindow.RowsFor(12,12,2)==1 && StudioWindow.RowsFor(0,12,2)==1
+                && StudioWindow.RowsFor(40,12,3)==3 && StudioWindow.RowsFor(14,12,1)==1,"Rows follow the sessions, up to the most rows");
+            Check(StudioWindow.RowsForHeight(730,1f,false,6)==2 && StudioWindow.RowsForHeight(524,0.8f,true,6)==2 && StudioWindow.RowsForHeight(900,1f,false,6)==3
+                && StudioWindow.RowsForHeight(2000,1f,false,2)==2 && StudioWindow.RowsForHeight(300,1f,false,6)==1,"Dragged height snaps to whole rows");
+            Check(StudioWindow.MaxRowsFor(1392,0.8f,true)==5 && StudioWindow.MaxRowsFor(1032,1f,false)==3 && StudioWindow.MaxRowsFor(400,1f,false)==1,"The screen height limits the rows");
+            Check(StudioWindow.Facing(0,2,12)==1 && StudioWindow.Facing(2,0,12)==-1 && StudioWindow.Facing(14,1,12)==-1 && StudioWindow.Facing(1,14,12)==1
+                && StudioWindow.Facing(13,1,12)==-1 && StudioWindow.Facing(1,13,12)==1,"Partners turn toward each other by column, also across rows");
+            // 0.3.7: the two clear buttons ("목록에서 지우기" · "세션까지 닫기") take finished Codex sessions that wait.
+            Func<string,Phase,Session> mk=(p,st)=>new Session { Id="01a29771-0bff-7163-98ac-104dfee9e13c",Provider=p,State=st };
+            Check(StudioWindow.IsClearable(mk("Codex",Phase.Idle)) && !StudioWindow.IsClearable(mk("Codex",Phase.Done)) && !StudioWindow.IsClearable(mk("Codex",Phase.Working))
+                && !StudioWindow.IsClearable(mk("Codex",Phase.Interrupted)) && !StudioWindow.IsClearable(mk("Codex",Phase.NeedsInput)) && !StudioWindow.IsClearable(mk("Claude",Phase.Idle)),
+                "Only finished Codex sessions that wait can be cleared");
+            var clearedAt=new DateTime(2026,12,21,7,0,0,DateTimeKind.Utc);
+            var same=mk("Codex",Phase.Idle); same.Updated=clearedAt; var newer=mk("Codex",Phase.Idle); newer.Updated=clearedAt.AddSeconds(1);
+            var clearedList=new Dictionary<string,DateTime> { { same.Key,clearedAt } };
+            Check(StudioWindow.StaysCleared(same,clearedList) && !StudioWindow.StaysCleared(newer,clearedList) && !StudioWindow.StaysCleared(mk("Claude",Phase.Idle),clearedList),
+                "A cleared session stays off the list until it updates again");
+            string[] savedList=Settings.FormatCleared(new Dictionary<string,DateTime> { { "Codex:a",clearedAt },{ "Codex:old",clearedAt.AddDays(-4) } },clearedAt.AddHours(1));
+            var readBack=Settings.ParseCleared(savedList.Concat(new[] { "broken","x\tnot-a-number",null }).ToArray());
+            Check(savedList.Length==1 && readBack.Count==1 && readBack["Codex:a"]==clearedAt,"The cleared list is saved, old entries drop out and broken lines are skipped");
+            string cmdExe=Path.Combine(Environment.SystemDirectory,"cmd.exe");
+            Check(!Navigator.ArchiveCodex(Path.Combine(root,"missing","codex.cmd"),"01a29771-0bff-7163-98ac-104dfee9e13c") && !Navigator.ArchiveCodex(cmdExe,"../x")
+                && !Navigator.ArchiveCodex(cmdExe,null) && !Navigator.ArchiveCodex("","01a29771-0bff-7163-98ac-104dfee9e13c"),"Archiving needs the codex command and a plain thread id");
             Check(Navigator.CodexLink("01a167b3-54d2-73a3-ba52-7518af49ac6a")=="codex://threads/01a167b3-54d2-73a3-ba52-7518af49ac6a","Codex thread opens by deep link");
             Check(Navigator.CodexLink("fixture")=="" && Navigator.CodexLink("../01a167b3")=="" && Navigator.CodexLink(null)=="","Malformed Codex ids never become links");
             string registryDir=Path.Combine(claude,"sessions"); Directory.CreateDirectory(registryDir);
@@ -251,7 +278,8 @@ namespace DeskMates {
             using(var sheetStream=typeof(Tests).Assembly.GetManifestResourceStream("DeskMates.assets.characters.png"))
             using(var sheet=sheetStream==null?null:System.Drawing.Image.FromStream(sheetStream)) {
                 bool square=sheet!=null && sheet.Height%StudioWindow.AtlasRows==0 && sheet.Width%(sheet.Height/StudioWindow.AtlasRows)==0;
-                Check(square && StudioWindow.CharacterCount(sheet.Width,sheet.Height)==12,"Embedded sheet has 12 characters in seven rows of square cells"+(sheet==null?" (missing)":" ("+sheet.Width+"x"+sheet.Height+")"));
+                // 0.3.7: eight more characters (all girls), 12 -> 20
+                Check(square && StudioWindow.CharacterCount(sheet.Width,sheet.Height)==20,"Embedded sheet has 20 characters in seven rows of square cells"+(sheet==null?" (missing)":" ("+sheet.Width+"x"+sheet.Height+")"));
             }
             Check(L10n.Table.Count>=100,"Translation table loads from the embedded file");
             var missingText=L10n.Table.Where(kv=>L10n.Languages.Any(l=>!kv.Value.ContainsKey(l) || String.IsNullOrEmpty(kv.Value[l]))).Select(kv=>kv.Key).ToList();

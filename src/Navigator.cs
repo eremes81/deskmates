@@ -13,7 +13,8 @@ using System.Windows.Automation;
 
 namespace DeskMates {
     // Brings the window that hosts a session to the front, or opens the session in its app.
-    // Read-only toward Claude and Codex: it never writes to their files or sends input to a session.
+    // Read-only toward Claude and Codex: it never writes to their files or sends input to a session. The one change it
+    // can ask for (0.3.7, the "close the sessions too" button) is Codex archiving finished threads with its own command.
     public static class Navigator {
         static readonly Regex ThreadId = new Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.IgnoreCase);
         // Job ids measured with Claude Code 2.1.352 · 2.1.353 are 8 hex digits. Only plain characters are allowed,
@@ -62,6 +63,39 @@ namespace DeskMates {
 
         public static string CodexLink(string id) {
             return id != null && ThreadId.IsMatch(id) ? "codex://threads/" + id : "";
+        }
+
+        // 0.3.7: the Codex command line tool, for archiving (codex.exe or the npm codex.cmd on PATH, then %APPDATA%\npm).
+        public static string FindCodexCommand() {
+            var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').Select(d => d.Trim().Trim('"')).Where(d => d.Length > 0).ToList();
+            string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            if (roaming.Length > 0) dirs.Add(Path.Combine(roaming, "npm"));
+            foreach (string dir in dirs)
+                foreach (string name in new[] { "codex.exe", "codex.cmd" }) {
+                    try { string path = Path.Combine(dir, name); if (File.Exists(path)) return path; } catch (ArgumentException) { }
+                }
+            return "";
+        }
+
+        // 0.3.7: archives one finished Codex thread with Codex's own command, so its thread list and state stay in step
+        // (this app never moves or edits Codex files itself). Measured with codex-cli 0.179.0: "codex archive <id>"
+        // answers in under a second with exit code 0, and the log moves from sessions to archived_sessions.
+        // "codex unarchive <id>" brings it back. Only a plain thread id becomes an argument.
+        public static bool ArchiveCodex(string codex, string id) {
+            if (string.IsNullOrEmpty(codex) || CodexLink(id).Length == 0 || !File.Exists(codex)) return false;
+            bool script = codex.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase);
+            var start = new ProcessStartInfo(script ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : codex,
+                script ? "/d /s /c \"\"" + codex + "\" archive " + id + "\"" : "archive " + id) {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            try {
+                using (var p = Process.Start(start)) {
+                    p.OutputDataReceived += (s, e) => { }; p.ErrorDataReceived += (s, e) => { };
+                    p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                    if (!p.WaitForExit(60000)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (Win32Exception) { } return false; }
+                    return p.ExitCode == 0;
+                }
+            } catch (Win32Exception) { return false; } catch (InvalidOperationException) { return false; }
         }
 
         static string OpenCodex(Session s) {
