@@ -13,7 +13,7 @@
 
 **Download:** Get `DeskMates-Setup-0.3.5.exe` from [Releases](https://github.com/eremes81/deskmates/releases) and run it. It runs on Windows 10 · 11 (.NET Framework 4.x is built in).
 
-**📚 The author's books:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087) (YES24 eBook, Korean) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, Korean). Details are in “The author's books” below.
+**📚 The author's books:** [*AI Workflow for Game Designers*](https://www.amazon.com/dp/B0H421TWBM) (Amazon Kindle, English edition) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, Korean). Details are in “The author's books” below.
 
 A Windows widget that shows the state of your Claude Code and Codex sessions as SD characters sitting at desks. While a session works, its character looks at the laptop; when it finishes, the character raises a hand; while it rests, the character closes its eyes. When Claude Code asks whether it may use a tool, the character waves a document at you. Starting from 0.1, the first prototype made with Codex, six things changed. 0.2 covers the first three, 0.3 adds 12 characters and random assignment, 0.3.1 adds language selection, and 0.3.2 adds the permission pose. 0.3.3 fixes how Claude Code background sessions are shown.
 
@@ -103,7 +103,7 @@ It reads only local files, sends nothing over the network, and never changes Cla
 
 | Book | About |
 | --- | --- |
-| 📖 *AI Workflow for Game Designers* (Korean original 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』, BOOKK, 2026) | How to use AI and Claude Code in everyday game design work, told through real work cases. The full English edition is free on [GitHub](https://github.com/eremes81/game-design-ai-practice-en). Korean original: [YES24 eBook](https://www.yes24.com/product/goods/192113087) · [PDF eBook](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb) · [paperback](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) (BOOKK) |
+| 📖 *AI Workflow for Game Designers* (Korean original 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』, BOOKK, 2026) | How to use AI and Claude Code in everyday game design work, told through real work cases. The full English edition is free on [GitHub](https://github.com/eremes81/game-design-ai-practice-en). Buy: [Amazon Kindle](https://www.amazon.com/dp/B0H421TWBM) (English edition) |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』 (Hanbit Media, 2026, Korean) | A book on designing AI-assisted work for office workers who are not developers. Buy: [YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## License

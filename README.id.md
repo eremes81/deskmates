@@ -13,7 +13,7 @@
 
 **Unduh:** Ambil `DeskMates-Setup-0.3.5.exe` dari [Releases](https://github.com/eremes81/deskmates/releases), lalu jalankan. Aplikasi ini berjalan di Windows 10 · 11 (.NET Framework 4.x sudah tersedia bawaan).
 
-**📚 Buku penulis:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087) (e-book YES24, bahasa Korea) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, bahasa Korea). Rinciannya ada di “Buku penulis” di bawah.
+**📚 Buku penulis:** [*AI Workflow for Game Designers*](https://www.amazon.com/dp/B0H421TWBM) (Amazon Kindle, edisi bahasa Inggris) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, bahasa Korea). Rinciannya ada di “Buku penulis” di bawah.
 
 Widget Windows yang menampilkan status sesi Claude Code dan Codex sebagai karakter SD yang duduk di meja. Saat sesi bekerja, karakternya menatap laptop; saat selesai, ia mengangkat tangan; saat beristirahat, ia memejamkan mata. Saat Claude Code bertanya apakah boleh memakai alat, ia mengangkat dokumen dan melambaikannya. Berangkat dari prototipe pertama 0.1 yang dibuat dengan Codex, ada enam hal yang diubah. 0.2 mencakup tiga hal pertama, 0.3 menambahkan 12 karakter serta penempatan acak, 0.3.1 menambahkan pilihan bahasa, dan 0.3.2 menambahkan pose minta izin. 0.3.3 memperbaiki tampilan sesi latar belakang Claude Code yang keliru.
 
@@ -103,7 +103,7 @@ Jalankan `pwsh -File .\build.ps1` untuk membuat aplikasi dan file instalasi di `
 
 | Buku | Isi |
 | --- | --- |
-| 📖 *AI dan Claude Code untuk Praktik Game Design* (naskah asli bahasa Korea 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』, BOOKK, 2026) | Buku tentang cara memakai AI dan Claude Code dalam pekerjaan desain game sehari-hari, disusun dari kasus kerja nyata. Edisi bahasa Indonesia dapat dibaca gratis di [GitHub](https://github.com/eremes81/game-design-ai-practice-id). Naskah asli bahasa Korea: [e-book YES24](https://www.yes24.com/product/goods/192113087) · [e-book PDF](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb) · [buku cetak](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703) (BOOKK) |
+| 📖 *AI dan Claude Code untuk Praktik Game Design* (naskah asli bahasa Korea 『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』, BOOKK, 2026) | Buku tentang cara memakai AI dan Claude Code dalam pekerjaan desain game sehari-hari, disusun dari kasus kerja nyata. Edisi bahasa Indonesia dapat dibaca gratis di [GitHub](https://github.com/eremes81/game-design-ai-practice-id). Beli: [Amazon Kindle (edisi bahasa Inggris)](https://www.amazon.com/dp/B0H421TWBM) |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』 (Hanbit Media, 2026, bahasa Korea) | Buku tentang merancang pekerjaan dengan bantuan AI untuk pekerja kantoran yang bukan pengembang. Beli: [YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## Lisensi

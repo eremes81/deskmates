@@ -13,7 +13,7 @@
 
 **ダウンロード：** [Releases](https://github.com/eremes81/deskmates/releases) から `DeskMates-Setup-0.3.5.exe` を入手して実行します。Windows 10・11（.NET Framework 4.x は標準搭載）で動作します。
 
-**📚 著者の本：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087)（YES24 電子書籍、韓国語）・[『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media、YES24、韓国語）。詳しくは下の「著者の本」にあります。
+**📚 著者の本：** [『ゲームプランナーのための AI 実務ワークフロー』](https://www.amazon.co.jp/dp/B0GZ33SGMK)（Amazon Kindle、日本語版）・[『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media、YES24、韓国語）。詳しくは下の「著者の本」にあります。
 
 Claude Code と Codex のセッションの状態を、机に座った SD キャラクターで見せる Windows ウィジェットです。作業中はノートパソコンを見て、終わると手を挙げ、休んでいるときは目を閉じます。Claude Code がツールを使ってよいか尋ねると、書類を掲げて振ります。Codex で作った最初の試作版 0.1 をもとに、六つの点を変えました。0.2 は最初の三つまでで、0.3 でキャラクター 12 人とランダム割り当てを、0.3.1 で言語の選択を、0.3.2 で許可待ちの姿勢を加えました。0.3.3 では、Claude Code のバックグラウンドセッションが正しく表示されない問題を直しました。
 
@@ -103,7 +103,7 @@ Claude Code と Codex のセッションの状態を、机に座った SD キャ
 
 | 本 | 内容 |
 | --- | --- |
-| 📖 『ゲームプランナーのための AI 実務ワークフロー』（韓国語原書『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』、BOOKK、2026） | ゲーム企画の実務で AI と Claude Code を使う方法を、実際の業務事例でまとめた本です。日本語版の全文は [GitHub](https://github.com/eremes81/game-design-ai-practice-ja) で無料で読めます。韓国語原書：[YES24 電子書籍](https://www.yes24.com/product/goods/192113087)・[PDF 電子書籍](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)・[紙の本](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)（BOOKK） |
+| 📖 『ゲームプランナーのための AI 実務ワークフロー』（韓国語原書『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』、BOOKK、2026） | ゲーム企画の実務で AI と Claude Code を使う方法を、実際の業務事例でまとめた本です。日本語版の全文は [GitHub](https://github.com/eremes81/game-design-ai-practice-ja) で無料で読めます。購入：[Amazon Kindle（日本語版）](https://www.amazon.co.jp/dp/B0GZ33SGMK) |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』（Hanbit Media、2026、韓国語） | 開発者ではない会社員のための、AI を使った業務設計の本です。購入：[YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## ライセンス

@@ -13,7 +13,7 @@
 
 **下载：** 从 [Releases](https://github.com/eremes81/deskmates/releases) 下载 `DeskMates-Setup-0.3.5.exe` 并运行。可在 Windows 10 · 11（已内置 .NET Framework 4.x）上运行。
 
-**📚 作者的书：** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087)（YES24 电子书，韩文）· [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media，YES24，韩文）。详见下方“作者的书”。
+**📚 作者的书：** [《AI Workflow for Game Designers》](https://www.amazon.com/dp/B0H421TWBM)（Amazon Kindle 英文版）· [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993)（Hanbit Media，YES24，韩文）。详见下方“作者的书”。
 
 这是一个 Windows 小组件，用坐在书桌前的 SD 角色来显示 Claude Code 和 Codex 会话的状态。会话工作时，角色看着笔记本电脑；完成时举起一只手；休息时闭上眼睛。当 Claude Code 询问能否使用工具时，角色会举起文件挥动。以用 Codex 做出的第一个原型 0.1 为基础，改动了六个地方。0.2 包含前三项，0.3 加入了 12 个角色和随机分配，0.3.1 加入了语言选择，0.3.2 又加入了请求许可的姿势。0.3.3 修正了 Claude Code 后台会话显示错误的问题。
 
@@ -103,7 +103,7 @@
 
 | 书 | 内容 |
 | --- | --- |
-| 📖 《游戏策划实务即用的 AI·Claude Code 活用法》（韩文原版『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』，BOOKK，2026） | 以真实工作案例整理在游戏策划实务中使用 AI 与 Claude Code 的方法。简体中文版全文可在 [GitHub](https://github.com/eremes81/game-design-ai-practice-zh-hans) 免费阅读。韩文原版：[YES24 电子书](https://www.yes24.com/product/goods/192113087) · [PDF 电子书](https://bookk.co.kr/bookStore/6a2c8a6fd9d0a3ee9fe4c9eb)· [纸质书](https://bookk.co.kr/bookStore/6a298be0ff49b1a6034c7703)（BOOKK） |
+| 📖 《游戏策划实务即用的 AI·Claude Code 活用法》（韩文原版『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』，BOOKK，2026） | 以真实工作案例整理在游戏策划实务中使用 AI 与 Claude Code 的方法。简体中文版全文可在 [GitHub](https://github.com/eremes81/game-design-ai-practice-zh-hans) 免费阅读。购买：[Amazon Kindle（英文版）](https://www.amazon.com/dp/B0H421TWBM) |
 | 📕 『직장인을 위한 AI 업무 설계의 기술』（Hanbit Media，2026，韩文） | 写给非开发人员上班族的 AI 工作设计书。购买：[YES24](https://www.yes24.com/product/goods/196815993) |
 
 ## 许可证
