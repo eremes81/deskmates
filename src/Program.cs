@@ -10,9 +10,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("작은 작업실 · DeskMates")]
 [assembly: AssemblyDescription("Claude Code와 Codex 세션 상태를 책상에 앉은 캐릭터로 보여 주는 위젯")]
 [assembly: AssemblyProduct("작은 작업실 · DeskMates")]
-[assembly: AssemblyVersion("0.3.3.0")]
-[assembly: AssemblyFileVersion("0.3.3.0")]
-[assembly: AssemblyInformationalVersion("0.3.3")]
+[assembly: AssemblyVersion("0.3.4.0")]
+[assembly: AssemblyFileVersion("0.3.4.0")]
+[assembly: AssemblyInformationalVersion("0.3.4")]
 
 namespace DeskMates {
     public static class Program {
@@ -35,6 +35,12 @@ namespace DeskMates {
             }
             if(args.Length>2 && args[0]=="--locate") {
                 int pid; File.WriteAllText(args[2],Int32.TryParse(args[1],out pid)?Navigator.Describe(pid,args.Length>3?args[3]:""):L10n.T("diag.bad_pid")); return 0;
+            }
+            // Diagnostic (0.3.4): DeskMates.exe --open <session id start | job id> <file> does what a click on that desk does.
+            if(args.Length>2 && args[0]=="--open") {
+                string want=args[1];
+                var target=want.Length<4 ? null : monitor.Scan(DateTime.UtcNow).FirstOrDefault(s=>s.Id.StartsWith(want,StringComparison.OrdinalIgnoreCase) || s.Job.Equals(want,StringComparison.OrdinalIgnoreCase));
+                File.WriteAllText(args[2],target==null?L10n.T("diag.no_session"):Navigator.Open(target)); return 0;
             }
             SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             try {

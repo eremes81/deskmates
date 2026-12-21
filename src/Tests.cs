@@ -97,9 +97,26 @@ namespace DeskMates {
                 string job=entry("job","\"sessionId\":\"f7a4a1cd-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"회의록 정리\",\"jobId\":\"f7a4a1cd\",\"status\":\"busy\",\"statusUpdatedAt\":1797567880824");
                 var merged=desks();
                 Check(merged.Count==1 && merged[0].Id.StartsWith("a4b04547") && merged[0].State==Phase.Working && merged[0].Title=="회의록 정리","A terminal session parked into a background job is one desk with the job's state");
+                // 0.3.4: the merged desk still jumps to the terminal; only a job left without its terminal opens with claude attach.
+                Check(merged.Count==1 && !Navigator.IsDetachedJob(merged[0]) && Navigator.Hint(merged[0])==L10n.T("nav.hint.claude"),"A merged desk keeps jumping to its terminal");
                 File.Delete(host);
                 var alone=desks();
                 Check(alone.Count==1 && alone[0].Id.StartsWith("f7a4a1cd") && alone[0].State==Phase.Working,"A background job whose terminal closed keeps its own desk");
+                Check(alone.Count==1 && alone[0].Background && alone[0].Job=="f7a4a1cd" && Navigator.IsDetachedJob(alone[0]) && Navigator.Hint(alone[0])==L10n.T("nav.hint.claude_bg"),"A background job without its terminal is opened in a terminal, not searched for a window");
+                // 0.3.4: "unwatched" (Claude Code 2.1.353) is written while no `claude attach` terminal shows the job.
+                Func<string,string,List<Session>> jobAs=(status,extra)=>{
+                    entry("job","\"sessionId\":\"f7a4a1cd-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"회의록 정리\",\"jobId\":\"f7a4a1cd\",\"status\":\""+status+"\""+extra);
+                    return desks();
+                };
+                Check(jobAs("idle",",\"unwatched\":true").Count==0,"An idle background session nobody is attached to leaves its desk");
+                Check(jobAs("busy",",\"unwatched\":true").Count==1 && jobAs("waiting",",\"waitingFor\":\"permission prompt\",\"unwatched\":true").Count==1,"A background session nobody is attached to sits down again when it works or asks");
+                Check(jobAs("idle","").Count==1,"An idle background session shown in an attached terminal keeps its desk");
+                string jobLogDir=Path.Combine(claude,"projects","fixture-project"); Directory.CreateDirectory(jobLogDir);
+                string jobLog=Path.Combine(jobLogDir,"f7a4a1cd-0000-4000-8000-000000000000.jsonl");
+                File.WriteAllText(jobLog,"{\"type\":\"assistant\",\"timestamp\":\""+DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",System.Globalization.CultureInfo.InvariantCulture)+"\",\"message\":{\"stop_reason\":\"end_turn\"}}\n",new UTF8Encoding(false));
+                var justDone=jobAs("idle",",\"unwatched\":true");
+                Check(justDone.Count==1 && justDone[0].State==Phase.Done,"A background session nobody is attached to raises its hand for a while after it finishes");
+                File.Delete(jobLog);
                 entry("job","\"sessionId\":\"f7a4a1cd-0000-4000-8000-000000000000\",\"kind\":\"bg\",\"name\":\"f7a4a1cd\",\"jobId\":\"f7a4a1cd\",\"status\":\"busy\"");
                 alone=desks();
                 Check(alone.Count==1 && alone[0].Title=="demo","A bare job id is not used as a title");
@@ -110,6 +127,18 @@ namespace DeskMates {
             }
             Check(Navigator.Open(new Session { Provider="Claude",Demo=true })=="","Preview sessions never navigate");
             Check(Navigator.Open(new Session { Provider="Claude",Pid=0 }).Length>0,"Missing Claude pid gives a message instead of a jump");
+            // 0.3.4: command lines measured with Claude Code 2.1.353 (attach client, the job's pseudo console host).
+            Check(Navigator.IsAttachCommand("\"C:\\Users\\x\\.local\\bin\\claude.exe\" attach f7a4a1cd","f7a4a1cd","")
+                && Navigator.IsAttachCommand("C:\\Users\\x\\.local\\bin\\claude.exe attach F7A4A1CD ","f7a4a1cd","")
+                && Navigator.IsAttachCommand("claude attach \"회의록 정리\"","f7a4a1cd","회의록 정리"),"A terminal attached to the job is recognised by its command line");
+            Check(!Navigator.IsAttachCommand("C:\\x\\claude.exe --bg-pty-host \\\\.\\pipe\\cc-daemon-1-pty-f7a4a1cd 97 28 -- C:\\x\\claude.exe --session-id f7a4a1cd-1 --fork-session","f7a4a1cd","")
+                && !Navigator.IsAttachCommand("claude.exe attach f7a4a1cd0","f7a4a1cd","") && !Navigator.IsAttachCommand("claude.exe attach other","f7a4a1cd","회의록")
+                && !Navigator.IsAttachCommand(null,"f7a4a1cd","") && !Navigator.IsAttachCommand("claude.exe attach f7a4a1cd",null,""),"Other Claude processes and other jobs are not taken for the attached terminal");
+            Check(!Navigator.IsDetachedJob(new Session { Provider="Claude",Background=true,Job="f7a4 & calc" }) && !Navigator.IsDetachedJob(new Session { Provider="Claude",Background=true,Job="\"x\"" })
+                && !Navigator.IsDetachedJob(new Session { Provider="Claude",Background=true,Job="" }) && !Navigator.IsDetachedJob(new Session { Provider="Claude",Background=false,Job="f7a4a1cd" })
+                && !Navigator.IsDetachedJob(new Session { Provider="Codex",Background=true,Job="f7a4a1cd" }),"Only a plain job id of a Claude background session becomes a command argument");
+            Check(Navigator.TabTitle(new Session { Title="회의록 정리",Job="f7a4a1cd" })=="회의록 정리 · f7a4a1cd" && Navigator.TabTitle(new Session { Title="",Job="f7a4a1cd" })=="f7a4a1cd"
+                && Navigator.TabTitle(new Session { Title="둘\n줄",Job="f7a4a1cd" })=="둘 줄 · f7a4a1cd","The terminal tab opened for a background session carries its job id");
             var rng=new Random(7);
             Check(StudioWindow.PickCharacter(rng,12,new HashSet<int>(Enumerable.Range(0,11)))==11,"A new session takes the only free character");
             int anyFace=StudioWindow.PickCharacter(rng,12,new HashSet<int>(Enumerable.Range(0,12)));

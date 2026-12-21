@@ -13,6 +13,9 @@ namespace DeskMates {
         public string Id = "", Provider = "", Title = "", Directory = "", LogPath = "", Evidence = "";
         // Claude only: registry values used to find the window that hosts the session.
         public string Name = "", Entrypoint = "";
+        // Claude only (0.3.4): a background session ("kind": "bg") and its job id, the id `claude attach` takes.
+        public string Job = "";
+        public bool Background, Unwatched;
         public int Pid;
         public Phase State = Phase.Unknown;
         public DateTime Updated = DateTime.MinValue;
@@ -204,6 +207,7 @@ namespace DeskMates {
                     int pid; if(Int32.TryParse(Json.Text(registry,"pid"),out pid)) s.Pid=pid;
                     s.Name=Json.Text(registry,"name"); s.Entrypoint=Json.Text(registry,"entrypoint");
                     string job=Json.Text(registry,"jobId");
+                    s.Job=job; s.Background=Json.Text(registry,"kind")=="bg"; s.Unwatched=IsTrue(registry,"unwatched");
                     // 0.3.3: before the log has a title, the registry name is the session name; a bare job id is not.
                     if(s.Title.Length==0 && s.Name.Length>0 && !s.Name.Equals(job,StringComparison.OrdinalIgnoreCase)
                         && !id.StartsWith(s.Name,StringComparison.OrdinalIgnoreCase)) s.Title=s.Name;
@@ -240,11 +244,16 @@ namespace DeskMates {
                 if(job.Title.Length>0) host.Title=job.Title;
                 claude.Remove(job);
             }
+            // 0.3.4: a background session that nobody is attached to ("unwatched": true; the flag goes away while a
+            // `claude attach` terminal shows it and comes back when that terminal closes) leaves its desk while it waits idle.
+            // It is still running, so it sits down again when it works, asks for permission or input, or has just finished.
+            claude.RemoveAll(IsHiddenJob);
             foreach(var s in claude) { FillTitle(s); result.Add(s); }
             Scanned=now;
             HealthBad=errors>0; Health=errors>0 ? L10n.F("health.errors",errors) : L10n.T("health.ok");
             return result.OrderBy(s=>Rank(s.State)).ThenByDescending(s=>s.LiveProcess).ThenByDescending(s=>s.Updated).Take(48).ToList();
         }
+        public static bool IsHiddenJob(Session s) { return s.Background && s.Unwatched && s.State==Phase.Idle; }
         public static int Rank(Phase state) { return state==Phase.NeedsInput || state==Phase.Approval ? 0 : state==Phase.Working ? 1 : state==Phase.Done ? 2 : 3; }
         static void FillTitle(Session s) {
             if(s.Title.Length==0) s.Title=s.Directory.Length>0 ? Path.GetFileName(s.Directory.TrimEnd('\\','/')) : L10n.T("session.untitled");

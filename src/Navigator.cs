@@ -4,9 +4,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Automation;
 
 namespace DeskMates {
@@ -14,6 +16,12 @@ namespace DeskMates {
     // Read-only toward Claude and Codex: it never writes to their files or sends input to a session.
     public static class Navigator {
         static readonly Regex ThreadId = new Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.IgnoreCase);
+        // Job ids measured with Claude Code 2.1.352 · 2.1.353 are 8 hex digits. Only plain characters are allowed,
+        // because the id becomes a command line argument.
+        static readonly Regex JobName = new Regex("^[A-Za-z0-9_-]{1,64}$");
+        static readonly Regex AttachArgs = new Regex("claude(?:\\.exe)?\"?\\s+attach\\s+(?:\"([^\"]*)\"|([^\\s\"]+))(?=\\s|$)", RegexOptions.IgnoreCase);
+        // AttachConsole is one per process: the window lookup and the tab naming take turns.
+        static readonly object consoleLock = new object();
 
         public sealed class Win { public IntPtr Handle; public int Pid; public string Title = ""; }
 
@@ -25,7 +33,31 @@ namespace DeskMates {
 
         public static string Hint(Session s) {
             if (s == null || s.Demo) return "";
-            return s.Provider == "Codex" ? L10n.T("nav.hint.codex") : L10n.T("nav.hint.claude");
+            if (s.Provider == "Codex") return L10n.T("nav.hint.codex");
+            return IsDetachedJob(s) ? L10n.T("nav.hint.claude_bg") : L10n.T("nav.hint.claude");
+        }
+
+        // 0.3.4: a Claude Code background session runs under a hidden pseudo console and never owns a window.
+        // A terminal session that was sent to the background is merged with its job by Monitor and is not one of these.
+        public static bool IsDetachedJob(Session s) {
+            return s != null && s.Provider == "Claude" && s.Background && JobName.IsMatch(s.Job ?? "");
+        }
+
+        // True when a command line is `claude attach <job>` (or the session's full name) for this job.
+        public static bool IsAttachCommand(string commandLine, string job, string name) {
+            if (String.IsNullOrEmpty(commandLine) || String.IsNullOrEmpty(job)) return false;
+            var m = AttachArgs.Match(commandLine);
+            if (!m.Success) return false;
+            string target = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            return target.Equals(job, StringComparison.OrdinalIgnoreCase) || (!String.IsNullOrEmpty(name) && target == name);
+        }
+
+        // The terminal tab opened for a background session carries its job id, so the tab can be picked again.
+        public static string TabTitle(Session s) {
+            string title = (s.Title ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (title.Length == 0 || title.Equals(s.Job, StringComparison.OrdinalIgnoreCase)) return s.Job;
+            if (title.Length > 80) title = title.Substring(0, 80);
+            return title + " · " + s.Job;
         }
 
         public static string CodexLink(string id) {
@@ -46,6 +78,9 @@ namespace DeskMates {
         }
 
         static string FocusClaude(Session s) {
+            // The process tree of a background session leads to Claude Code's daemon, not to a window the user opened,
+            // so the window search below would jump to an unrelated window or to none.
+            if (IsDetachedJob(s)) return OpenJob(s);
             if (s.Pid <= 0) return L10n.T("nav.claude.no_pid");
             string how;
             IntPtr w = FindWindowFor(s.Pid, Hints(s), out how);
@@ -58,6 +93,94 @@ namespace DeskMates {
             if (terminal) return L10n.T("nav.moved.terminal_notab");
             if (how == "title") return L10n.T("nav.moved.title");
             return L10n.F("nav.moved.app", how.StartsWith("app:") ? how.Substring(4) : how);
+        }
+
+        // Opens a background session the way Claude Code offers it: `claude attach <job>` in a terminal.
+        // A terminal already attached to it is brought forward instead of opening a second one.
+        // The new console goes to the Windows default terminal, which keeps the user's rights:
+        // `wt.exe new-tab` would follow the default profile, and that can be set to run as administrator.
+        static string OpenJob(Session s) {
+            var hints = new List<string> { s.Job };
+            foreach (string h in TabHints(s)) if (!hints.Contains(h)) hints.Add(h);
+            foreach (int client in AttachClients(s.Job, s.Name)) {
+                IntPtr w = ConsoleHost(client);
+                if (w == IntPtr.Zero) continue;
+                string tab;
+                bool picked = SelectTerminalTab(w, hints, true, out tab);
+                Activate(w);
+                return picked ? L10n.T("nav.moved.tab") : L10n.T("nav.moved.terminal_notab");
+            }
+            string exe = ImagePath(s.Pid);
+            if (!Path.GetFileName(exe).Equals("claude.exe", StringComparison.OrdinalIgnoreCase)) exe = "claude";
+            var start = new ProcessStartInfo(exe, "attach " + s.Job) { UseShellExecute = true };
+            if (!String.IsNullOrEmpty(s.Directory) && Directory.Exists(s.Directory)) start.WorkingDirectory = s.Directory;
+            try {
+                using (var p = Process.Start(start)) {
+                    if (p != null) {
+                        int pid = p.Id; string title = TabTitle(s);
+                        new Thread(() => NameConsole(pid, title)) { IsBackground = false, Name = "DeskMates tab title" }.Start();
+                    }
+                }
+            } catch (Win32Exception) {
+                return L10n.F("nav.claude.attach_fail", s.Job);
+            } catch (InvalidOperationException) {
+                return L10n.F("nav.claude.attach_fail", s.Job);
+            }
+            return L10n.T("nav.claude.attaching");
+        }
+
+        static List<int> AttachClients(string job, string name) {
+            var list = new List<int>();
+            try {
+                using (var query = new ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'claude.exe'"))
+                using (var items = query.Get()) {
+                    foreach (ManagementBaseObject o in items) {
+                        using (o) {
+                            if (IsAttachCommand(o["CommandLine"] as string, job, name)) list.Add(Convert.ToInt32(o["ProcessId"]));
+                        }
+                    }
+                }
+            } catch (ManagementException) {
+            } catch (COMException) {
+            } catch (UnauthorizedAccessException) { }
+            return list;
+        }
+
+        // `claude attach` leaves the tab titled with the program path. Name it after the session, twice:
+        // once as soon as the console exists, and again a moment later in case the program set its own title meanwhile.
+        static void NameConsole(int pid, string title) {
+            bool named = false;
+            for (int i = 0; i < 40 && !named; i++) {
+                Thread.Sleep(100);
+                named = SetTitleOf(pid, title);
+            }
+            if (!named) return;
+            Thread.Sleep(1500);
+            SetTitleOf(pid, title);
+        }
+
+        static bool SetTitleOf(int pid, string title) {
+            lock (consoleLock) {
+                FreeConsole();
+                if (!AttachConsole((uint)pid)) return false;
+                try {
+                    SetConsoleCtrlHandler(IntPtr.Zero, true);
+                    return SetConsoleTitle(title);
+                } finally {
+                    FreeConsole();
+                    SetConsoleCtrlHandler(IntPtr.Zero, false);
+                }
+            }
+        }
+
+        static string ImagePath(int pid) {
+            if (pid <= 0) return "";
+            IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
+            if (h == IntPtr.Zero) return "";
+            try {
+                var sb = new StringBuilder(1024); int size = sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString(0, size) : "";
+            } finally { CloseHandle(h); }
         }
 
         static List<string> Hints(Session s) {
@@ -157,22 +280,24 @@ namespace DeskMates {
         // A console process hosted by Windows Terminal gets a hidden pseudo console window that is owned by
         // the terminal window. A classic console window is the visible window itself.
         static IntPtr ConsoleHost(int pid) {
-            IntPtr found = IntPtr.Zero;
-            FreeConsole();
-            if (!AttachConsole((uint)pid)) return IntPtr.Zero;
-            try {
-                SetConsoleCtrlHandler(IntPtr.Zero, true);
-                IntPtr con = GetConsoleWindow();
-                if (con != IntPtr.Zero) {
-                    foreach (IntPtr candidate in new[] { GetAncestor(con, GA_ROOTOWNER), GetWindow(con, GW_OWNER), con }) {
-                        if (candidate != IntPtr.Zero && IsWindowVisible(candidate)) { found = candidate; break; }
-                    }
-                }
-            } finally {
+            lock (consoleLock) {
+                IntPtr found = IntPtr.Zero;
                 FreeConsole();
-                SetConsoleCtrlHandler(IntPtr.Zero, false);
+                if (!AttachConsole((uint)pid)) return IntPtr.Zero;
+                try {
+                    SetConsoleCtrlHandler(IntPtr.Zero, true);
+                    IntPtr con = GetConsoleWindow();
+                    if (con != IntPtr.Zero) {
+                        foreach (IntPtr candidate in new[] { GetAncestor(con, GA_ROOTOWNER), GetWindow(con, GW_OWNER), con }) {
+                            if (candidate != IntPtr.Zero && IsWindowVisible(candidate)) { found = candidate; break; }
+                        }
+                    }
+                } finally {
+                    FreeConsole();
+                    SetConsoleCtrlHandler(IntPtr.Zero, false);
+                }
+                return found;
             }
-            return found;
         }
 
         public static List<Win> TopWindows() {
@@ -228,7 +353,7 @@ namespace DeskMates {
             return "pid=" + pid + " window=0x" + w.ToInt64().ToString("X") + " how=" + how + " owner=" + exe + "(" + owner + ") title=" + sb + " tab=" + (tab.Length > 0 ? tab : "(none)");
         }
 
-        const uint TH32CS_SNAPPROCESS = 0x2;
+        const uint TH32CS_SNAPPROCESS = 0x2, PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         const int GA_ROOTOWNER = 3, GW_OWNER = 4, SW_RESTORE = 9, GWL_EXSTYLE = -20;
         const long WS_EX_TOOLWINDOW = 0x80;
         delegate bool EnumProc(IntPtr hwnd, IntPtr lparam);
@@ -248,6 +373,9 @@ namespace DeskMates {
         [DllImport("kernel32.dll")] static extern bool FreeConsole();
         [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
         [DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "SetConsoleTitleW")] static extern bool SetConsoleTitle(string title);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")] static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr lparam);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);

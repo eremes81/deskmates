@@ -1,4 +1,4 @@
-# 작은 작업실 · DeskMates 0.3.3
+# 작은 작업실 · DeskMates 0.3.4
 
 **🌐 Languages:** [한국어 — Original](README.md) · **English** · [日本語](README.ja.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
@@ -11,7 +11,7 @@
 
 ![DeskMates screen](docs/screenshot.png)
 
-**Download:** Get `DeskMates-Setup-0.3.3.exe` from [Releases](https://github.com/eremes81/deskmates/releases) and run it. It runs on Windows 10 · 11 (.NET Framework 4.x is built in).
+**Download:** Get `DeskMates-Setup-0.3.4.exe` from [Releases](https://github.com/eremes81/deskmates/releases) and run it. It runs on Windows 10 · 11 (.NET Framework 4.x is built in).
 
 **📚 The author's books:** [『게임 기획 실무에서 바로 쓰는 AI·클로드 코드 활용법』](https://www.yes24.com/product/goods/192113087) (YES24 eBook, Korean) · [『직장인을 위한 AI 업무 설계의 기술』](https://www.yes24.com/product/goods/196815993) (Hanbit Media, YES24, Korean). Details are in “The author's books” below.
 
@@ -19,7 +19,7 @@ A Windows widget that shows the state of your Claude Code and Codex sessions as 
 
 | Change | Details |
 | --- | --- |
-| Installable app | Installs from a single `dist\DeskMates-Setup-0.3.3.exe`. The pictures are embedded in the executable, so no `assets` folder is needed. |
+| Installable app | Installs from a single `dist\DeskMates-Setup-0.3.4.exe`. The pictures are embedded in the executable, so no `assets` folder is needed. |
 | Drag either edge to change the number of seats | Drag the left or right edge of the window to add or remove one desk at a time. The minimum is 3, and the maximum is as many as fit the screen width (8 on Full HD, 10 in compact view). `Ctrl` + `+` / `-` also works. |
 | Click to jump to a session | In “Live sessions”, click a character to go to its session. The table below describes what happens. |
 | 12 characters · random assignment (0.3) | Increased from 4 to 12. When a new session appears, one of the characters not currently on screen is picked at random. Characters repeat only when all 12 are in use, and a character stays with its session while the app runs. “Preview” also reshuffles every time you turn it on. The generation record is in `ART_PROMPTS.md`. |
@@ -48,13 +48,13 @@ The setup window (pick the language at the top):
 
 ## Install and uninstall
 
-- Run `DeskMates-Setup-0.3.3.exe` and press “Install”. It installs for this user account only, without administrator rights.
+- Run `DeskMates-Setup-0.3.4.exe` and press “Install”. It installs for this user account only, without administrator rights.
   - Pick the language at the top. The setup window switches to it right away, and the widget opens in that language.
   - Install location: `%LOCALAPPDATA%\Programs\DeskMates`
   - A Start menu shortcut “DeskMates” (“작은 작업실” in Korean) is always created. A desktop shortcut and “Run automatically when Windows starts” are optional.
   - If DeskMates (including an earlier version) is running, the installer first asks whether to close it. Two versions never run at the same time.
 - Uninstall: Windows Settings → Apps → Installed apps → “DeskMates” (“작은 작업실 (DeskMates)” in Korean) → Uninstall. This removes the shortcuts, the program folder and the settings (`HKCU\Software\DeskMates`).
-- If an earlier version is installed, the installer overwrites the same folder and upgrades it to 0.3.3. Reinstalling also overwrites, and the desktop shortcut and autostart choices start from their current state.
+- If an earlier version is installed, the installer overwrites the same folder and upgrades it to 0.3.4. Reinstalling also overwrites, and the desktop shortcut and autostart choices start from their current state.
 - The executable is not signed, so Windows SmartScreen may warn about a file received from the internet or a messenger. Continue with “More info → Run anyway”.
 
 ## Where does a click go?
@@ -64,6 +64,7 @@ The setup window (pick the language at the top):
 | Claude Code · Windows Terminal | Brings that terminal window to the front and selects the tab whose title matches the session name. |
 | Claude Code · VS Code · Cursor | Brings the editor window that started the session to the front. If there are several windows, it picks the one whose title contains the working folder name. |
 | Claude desktop app | Brings the Claude app window to the front. |
+| Claude Code · background session (0.3.4) | The session has no window, so it opens in a new terminal tab with `claude attach <작업 번호>`. The tab is titled “session title · job id”. If a terminal already shows that session, it switches to that tab instead of opening another. |
 | Codex | Opens the thread in the Codex desktop app with `codex://threads/<스레드 번호>`. If the app is closed, it starts the app and opens the thread. |
 
 The result appears in the bottom panel (in compact view, in the session count spot at the top) for 6 seconds. If no window is found, nothing moves and the working folder is shown instead. With the keyboard, choose with `←` / `→` and go with `Enter`. In “Preview”, a click only changes the pose and does not navigate.
@@ -76,19 +77,19 @@ The number of seats, the window position, compact view, “On top” and the lan
 
 | Target | Files read | States it can show |
 | --- | --- | --- |
-| Claude Code | `~/.claude/sessions/*.json`, the project log of that session | Matches the running process and its start time, then shows working / done / waiting. Since 0.3.2 a permission prompt shows as “Permission” and a question prompt as “Needs input”. Since 0.3.3 a session sent to the background shares one desk with its original terminal (state from the background job, a click goes to the original terminal tab), and spare processes kept ready for the next job are not counted. |
+| Claude Code | `~/.claude/sessions/*.json`, the project log of that session | Matches the running process and its start time, then shows working / done / waiting. Since 0.3.2 a permission prompt shows as “Permission” and a question prompt as “Needs input”. Since 0.3.3 a session sent to the background shares one desk with its original terminal (state from the background job, a click goes to the original terminal tab), and spare processes kept ready for the next job are not counted. From 0.3.4, a background session that nobody is attached to (`unwatched`) leaves its desk while it waits, and sits down again when it works or asks for permission or input (right after it finishes, it stays for 3 minutes with its hand raised). |
 | Codex | `~/.codex/sessions/**/*.jsonl`, `session_index.jsonl` | Reads task start / completion / interruption / input requests from up to 48 logs changed in the last 48 hours. |
 
-It reads only local files, sends nothing over the network, and never changes Claude · Codex settings or logs. Navigation only brings a window to the front or opens a Codex address, and never sends input to a session. Approval requests from Codex are not detected yet.
+It reads only local files, sends nothing over the network, and never changes Claude · Codex settings or logs. Navigation only brings a window to the front, opens a Codex address, or opens a background session with `claude attach`, and never sends input to a session. Approval requests from Codex are not detected yet.
 
 ## Files and development
 
 - `src/Monitor.cs`: state detection and read-only log collection. 0.2 added the process ID · session name · launch location of Claude sessions. 0.3.2 added Claude permission prompts and questions. 0.3.3 added merging of Claude background sessions.
 - `src/Window.cs`: the widget screen. Edge dragging (snapped to whole desks with the window messages `WM_NCHITTEST` · `WM_SIZING`), mirrored tiling of the forest background, click navigation, window tests (`--ui-test`).
-- `src/Navigator.cs`: finds session windows and switches to them, in this order: the console's owner window → a window of a parent process → a terminal window with a matching title.
+- `src/Navigator.cs`: finds session windows and switches to them, in this order: the console's owner window → a window of a parent process → a terminal window with a matching title. 0.3.4 added opening a background session, which has no window, with `claude attach`.
 - `src/Settings.cs`: saves window settings.
 - `src/L10n.cs`, `assets/strings.json`: the interface text in 7 languages. All text lives in the single file `assets/strings.json`, which is embedded in both the app and the installer. To add a language, fill in its entries in that file.
-- `src/Tests.cs`: 66 regression tests (22 from 0.1 + 13 from 0.2 for seat math · Codex addresses · session data + 5 from 0.3 for random assignment + 10 from 0.3.1 for translations + 10 from 0.3.2 for the permission request + 6 from 0.3.3 for session detection).
+- `src/Tests.cs`: 76 regression tests (22 from 0.1 + 13 from 0.2 for seat math · Codex addresses · session data + 5 from 0.3 for random assignment + 10 from 0.3.1 for translations + 10 from 0.3.2 for the permission request + 6 from 0.3.3 for session detection + 10 from 0.3.4 for opening and hiding background sessions).
 - `installer/Setup.cs`, `installer/app.manifest`: the installer and uninstaller. The manifest keeps Windows from asking for administrator rights because of the word “Setup” in the file name.
 - `tools/make_icon.ps1`: builds `assets/app.ico` from the cell of the silver-haired character raising a hand (run with Windows PowerShell 5.1).
 - `tools/compose_atlas.py`: joins the original 4-character sheet (`assets/characters_base4.png`) and new 4 × 3 sheets into one sheet (`assets/characters.png`), aligned by desk position. The app counts the characters from the sheet width.

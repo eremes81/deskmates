@@ -2,7 +2,7 @@
 <!-- asInvoker: "Setup" in a file name makes Windows guess an installer and ask for administrator rights.
      This installer only writes to the user's own profile and HKCU, so it must run without elevation. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="0.3.3.0" name="DeskMates.App" type="win32"/>
+  <assemblyIdentity version="0.3.4.0" name="DeskMates.App" type="win32"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
