@@ -111,6 +111,13 @@ namespace DeskMates {
                 Check(jobAs("idle",",\"unwatched\":true").Count==0,"An idle background session nobody is attached to leaves its desk");
                 Check(jobAs("busy",",\"unwatched\":true").Count==1 && jobAs("waiting",",\"waitingFor\":\"permission prompt\",\"unwatched\":true").Count==1,"A background session nobody is attached to sits down again when it works or asks");
                 Check(jobAs("idle","").Count==1,"An idle background session shown in an attached terminal keeps its desk");
+                // 0.3.5: status "shell" = the reply ended while a command started in the background still runs (busy -> shell -> busy -> idle).
+                var shellJob=jobAs("shell",",\"unwatched\":true");
+                Check(shellJob.Count==1 && shellJob[0].State==Phase.Working && shellJob[0].Evidence==L10n.T("ev.claude_shell"),"A background session waiting on its own background command is at work, even when nobody watches it");
+                string shellHost=entry("shellhost","\"sessionId\":\"5e110000-0000-4000-8000-000000000000\",\"kind\":\"interactive\",\"name\":\"셸 대기\",\"status\":\"shell\"");
+                var withShell=desks().FirstOrDefault(x=>x.Id.StartsWith("5e110000"));
+                Check(withShell!=null && withShell.State==Phase.Working && withShell.Evidence==L10n.T("ev.claude_shell"),"A terminal session waiting on its background command is at work, not unknown");
+                File.Delete(shellHost);
                 string jobLogDir=Path.Combine(claude,"projects","fixture-project"); Directory.CreateDirectory(jobLogDir);
                 string jobLog=Path.Combine(jobLogDir,"f7a4a1cd-0000-4000-8000-000000000000.jsonl");
                 File.WriteAllText(jobLog,"{\"type\":\"assistant\",\"timestamp\":\""+DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",System.Globalization.CultureInfo.InvariantCulture)+"\",\"message\":{\"stop_reason\":\"end_turn\"}}\n",new UTF8Encoding(false));

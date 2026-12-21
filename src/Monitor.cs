@@ -220,6 +220,11 @@ namespace DeskMates {
                         s.Evidence=L10n.T("ev.claude_idle");
                     } else if(status=="busy" || status=="working" || status=="running") {
                         s.State=Phase.Working; s.Evidence=L10n.F("ev.claude_status",status);
+                    } else if(status=="shell") {
+                        // 0.3.5: the reply has ended while a command Claude started in the background (run_in_background)
+                        // is still running. Claude Code wakes the session when it ends: busy -> shell -> busy -> idle
+                        // (measured with Claude Code 2.1.353), so the session is still at work, not waiting for the user.
+                        s.State=Phase.Working; s.Evidence=L10n.T("ev.claude_shell");
                     } else if(status=="waiting") {
                         // 0.3.2: Claude Code writes status "waiting" with a fixed reason while its prompt is open
                         // (measured with Claude Code 2.1.346): "permission prompt" = allow/deny a tool, "input needed" = a question.
