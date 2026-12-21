@@ -35,6 +35,27 @@ namespace DeskMates {
             a.Feed("{\"type\":\"user\",\"isSidechain\":true}"); Check(a.Value.State==Phase.Done,"Sidechain does not change parent state");
             a.Feed("{\"type\":\"ai-title\",\"aiTitle\":\"테스트 세션\"}"); Check(a.Value.Title=="테스트 세션" && a.Value.State==Phase.Done,"Title metadata does not change state");
             a.Feed("{\"type\":\"api-request-blob\",\"message\":{\"stop_reason\":\"tool_use\"}}"); Check(a.Value.State==Phase.Done,"Serialized request history does not become live activity");
+            // 0.3.6: messages between sessions, as Claude Code 2.1.349 ~ 2.1.353 writes them. Only who and when are kept.
+            var talk=new Transcript("Claude");
+            talk.Feed(@"{""type"":""assistant"",""timestamp"":""2026-12-21T03:00:00Z"",""message"":{""stop_reason"":""tool_use"",""content"":[{""type"":""tool_use"",""name"":""SendMessage"",""input"":{""to"":""회의록 정리"",""summary"":""요약"",""message"":""본문""}}]}}");
+            Check(talk.Value.PeerKey=="회의록 정리" && talk.Value.PeerAt==new DateTime(2026,12,21,3,0,0,DateTimeKind.Utc) && talk.Value.State==Phase.Working,"A message sent to another session records who and when");
+            talk.Feed(@"{""type"":""user"",""timestamp"":""2026-12-21T03:01:00Z"",""message"":{""role"":""user"",""content"":""Another Claude session sent a message: <cross-session-message from=\""uds:\\\\.\\pipe\\LOCAL\\cc-msg-abc\"" from-name=\""빌드 고치기\"" from-mode=\""bypass\"">안녕</cross-session-message>""}}");
+            Check(talk.Value.PeerKey==@"uds:\\.\pipe\LOCAL\cc-msg-abc" && talk.Value.PeerName=="빌드 고치기" && talk.Value.PeerAt==new DateTime(2026,12,21,3,1,0,DateTimeKind.Utc),"A message received from another session records its address and name");
+            talk.Feed(@"{""type"":""user"",""timestamp"":""2026-12-21T03:02:00Z"",""message"":{""role"":""user"",""content"":[{""type"":""text"",""text"":""이 꼴을 설명하는 긴 글입니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. 앞부분이 길어서 태그가 한참 뒤에 나옵니다. <cross-session-message from=\""uds:x\"" from-name=\""인용\"">""}]}}");
+            Check(talk.Value.PeerName=="빌드 고치기","A quoted tag deep inside a user message is not a received message");
+            // 0.3.6: a shell command that starts a Codex run marks a subcontract (only the time is kept).
+            Func<string,string,DateTime> ordered=(tool,command)=>{
+                var t=new Transcript("Claude");
+                t.Feed("{\"type\":\"assistant\",\"timestamp\":\"2026-12-21T03:59:00Z\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\""+tool+"\",\"input\":{\"command\":\""+command+"\"}}]}}");
+                return t.Value.SubcontractAt;
+            };
+            Check(ordered("Bash","python workspace/scripts/codex_illust_batch.py --root work --parallel 3 talk_1")!=DateTime.MinValue
+                && ordered("PowerShell","& codex.cmd exec --skip-git-repo-check -C . --sandbox workspace-write")!=DateTime.MinValue,"Starting a Codex run from a shell is a subcontract");
+            Check(ordered("Bash","codex --version")==DateTime.MinValue && ordered("Bash","grep codex_illust notes.md")==DateTime.MinValue && ordered("Read","codex exec")==DateTime.MinValue
+                && ordered("PowerShell","Get-Content 'D:/work/scripts/codex_illust_batch.py' -TotalCount 60")==DateTime.MinValue,"Other commands that mention codex are not");
+            var run=new Transcript("Codex");
+            run.Feed("{\"timestamp\":\"2026-12-21T03:59:07Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"run-1\",\"timestamp\":\"2026-12-21T03:59:04Z\",\"cwd\":\"C:/work/talk_1\",\"originator\":\"codex_exec\",\"source\":\"exec\"}}");
+            Check(run.Value.Source=="exec" && run.Value.Started==new DateTime(2026,12,21,3,59,4,DateTimeKind.Utc),"A Codex run started by a command is told apart, with its start time");
             string root=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(report)),"fixtures-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             string path=Path.Combine(root,"tail.jsonl");
@@ -130,6 +151,61 @@ namespace DeskMates {
                 File.Delete(job); entry("host",hostBody);
                 var back=desks();
                 Check(back.Count==1 && back[0].Id.StartsWith("a4b04547") && back[0].State==Phase.Idle,"After the background job ends the terminal session shows its own state");
+                // 0.3.6: two live sessions that messaged each other in the last two minutes talk on their desks.
+                string ga=entry("talk-a",@"""sessionId"":""11110000-0000-4000-8000-000000000000"",""kind"":""interactive"",""name"":""세션 가"",""status"":""busy"",""messagingSocketPath"":""\\\\.\\pipe\\LOCAL\\cc-msg-aaa""");
+                string gb=entry("talk-b",@"""sessionId"":""22220000-0000-4000-8000-000000000000"",""kind"":""interactive"",""name"":""세션 나"",""status"":""idle"",""messagingSocketPath"":""\\\\.\\pipe\\LOCAL\\cc-msg-bbb""");
+                string talkDir=Path.Combine(claude,"projects","fixture-talk"); Directory.CreateDirectory(talkDir);
+                string logA=Path.Combine(talkDir,"11110000-0000-4000-8000-000000000000.jsonl"), logB=Path.Combine(talkDir,"22220000-0000-4000-8000-000000000000.jsonl");
+                Func<DateTime,string> stamp=t=>t.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",System.Globalization.CultureInfo.InvariantCulture);
+                Func<DateTime,string,string> sent=(t,to)=>@"{""type"":""assistant"",""timestamp"":"""+stamp(t)+@""",""message"":{""stop_reason"":""tool_use"",""content"":[{""type"":""tool_use"",""name"":""SendMessage"",""input"":{""to"":"""+to+@""",""message"":""m""}}]}}"+"\n";
+                Func<string,Session> desk=id=>desks().FirstOrDefault(x=>x.Id.StartsWith(id));
+                File.WriteAllText(logA,sent(DateTime.UtcNow,"세션 나"),new UTF8Encoding(false));
+                Session da=desk("11110000"), db=desk("22220000");
+                Check(da!=null && db!=null && da.Partner==db.Key && db.Partner==da.Key,"A message to another session's name pairs both desks");
+                File.WriteAllText(logA,sent(DateTime.UtcNow.AddMinutes(-10),"세션 나"),new UTF8Encoding(false));
+                Check(desk("11110000").Partner=="" && desk("22220000").Partner=="","A message older than two minutes no longer pairs the desks");
+                File.WriteAllText(logA,sent(DateTime.UtcNow,"a1b2c3d4e5f6a7b8c"),new UTF8Encoding(false));
+                Check(desk("11110000").Partner=="","A message to a subagent pairs nothing");
+                File.WriteAllText(logA,sent(DateTime.UtcNow.AddMinutes(-10),"세션 나"),new UTF8Encoding(false));
+                File.WriteAllText(logB,@"{""type"":""user"",""timestamp"":"""+stamp(DateTime.UtcNow)+@""",""message"":{""role"":""user"",""content"":""Another Claude session sent a message: <cross-session-message from=\""uds:\\\\.\\pipe\\LOCAL\\cc-msg-aaa\"" from-name=\""옛 이름\"" from-mode=\""bypass\"">m</cross-session-message>""}}"+"\n",new UTF8Encoding(false));
+                da=desk("11110000"); db=desk("22220000");
+                Check(da!=null && db!=null && db.Partner==da.Key && da.Partner==db.Key,"A received message pairs the desks by the sender's address even when its name changed");
+                // A new session starts with a generated name and is renamed after its title; a message sent to the old name still counts.
+                File.Delete(logB);
+                var watcher=new Monitor(codex,claude);
+                entry("talk-b",@"""sessionId"":""22220000-0000-4000-8000-000000000000"",""kind"":""interactive"",""name"":""desk-pc-fizzy-kernighan"",""nameSource"":""derived"",""status"":""idle"",""bridgeSessionId"":""session_01TestBridge"",""messagingSocketPath"":""\\\\.\\pipe\\LOCAL\\cc-msg-bbb""");
+                watcher.Scan(DateTime.UtcNow);
+                entry("talk-b",@"""sessionId"":""22220000-0000-4000-8000-000000000000"",""kind"":""interactive"",""name"":""시험 답장 세션"",""nameSource"":""auto"",""status"":""idle"",""bridgeSessionId"":""session_01TestBridge"",""messagingSocketPath"":""\\\\.\\pipe\\LOCAL\\cc-msg-bbb""");
+                File.WriteAllText(logA,sent(DateTime.UtcNow,"desk-pc-fizzy-kernighan"),new UTF8Encoding(false));
+                var renamed=watcher.Scan(DateTime.UtcNow);
+                Session ra=renamed.FirstOrDefault(x=>x.Id.StartsWith("11110000")), rb=renamed.FirstOrDefault(x=>x.Id.StartsWith("22220000"));
+                Check(ra!=null && rb!=null && ra.Partner==rb.Key && rb.Partner==ra.Key,"A message to the name a session had before it was renamed still pairs the desks");
+                File.WriteAllText(logA,sent(DateTime.UtcNow,"22220000-0000-4000-8000-000000000000"),new UTF8Encoding(false));
+                bool byId=desk("11110000").Partner==desk("22220000").Key;
+                File.WriteAllText(logA,sent(DateTime.UtcNow,"session_01TestBridge"),new UTF8Encoding(false));
+                Check(byId && desk("11110000").Partner==desk("22220000").Key,"A message to the session id or the remote id pairs the desks too");
+                foreach(string f in new[] { ga,gb,logA,logB }) File.Delete(f);
+                // 0.3.6: a Claude session that just started Codex runs talks with each run while it works.
+                string bossReg=entry("boss",@"""sessionId"":""33330000-0000-4000-8000-000000000000"",""kind"":""interactive"",""name"":""하청 주는 세션"",""status"":""busy""");
+                string bossLog=Path.Combine(talkDir,"33330000-0000-4000-8000-000000000000.jsonl");
+                Func<DateTime,string,string> shell=(t,command)=>@"{""type"":""assistant"",""timestamp"":"""+stamp(t)+@""",""message"":{""stop_reason"":""tool_use"",""content"":[{""type"":""tool_use"",""name"":""Bash"",""input"":{""command"":"""+command+@"""}}]}}"+"\n";
+                string runDir=Path.Combine(codex,"sessions","2026","12","21"); Directory.CreateDirectory(runDir);
+                Func<string,DateTime,string,string> codexRun=(id,started,source)=>{
+                    string p=Path.Combine(runDir,"rollout-"+id+".jsonl");
+                    File.WriteAllText(p,"{\"timestamp\":\""+stamp(started)+"\",\"type\":\"session_meta\",\"payload\":{\"id\":\""+id+"\",\"timestamp\":\""+stamp(started)+"\",\"cwd\":\"C:/work/"+id+"\",\"source\":\""+source+"\"}}\n"
+                        +"{\"timestamp\":\""+stamp(started.AddSeconds(5))+"\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\"}}\n",new UTF8Encoding(false));
+                    return p;
+                };
+                File.WriteAllText(bossLog,shell(DateTime.UtcNow.AddMinutes(-3),"python workspace/scripts/codex_illust_batch.py --root work talk_1 talk_2"),new UTF8Encoding(false));
+                string run1=codexRun("run-one",DateTime.UtcNow.AddMinutes(-2),"exec"), run2=codexRun("run-two",DateTime.UtcNow.AddMinutes(-2),"exec"), app=codexRun("app-thread",DateTime.UtcNow.AddMinutes(-2),"vscode");
+                Func<string,Session> any=id=>new Monitor(codex,claude).Scan(DateTime.UtcNow).FirstOrDefault(x=>x.Id.StartsWith(id));
+                var all=new Monitor(codex,claude).Scan(DateTime.UtcNow);
+                Session boss=all.FirstOrDefault(x=>x.Id.StartsWith("33330000")), r1=all.FirstOrDefault(x=>x.Id=="run-one"), r2=all.FirstOrDefault(x=>x.Id=="run-two"), thread=all.FirstOrDefault(x=>x.Id=="app-thread");
+                Check(boss!=null && r1!=null && r2!=null && boss.Partners.Contains(r1.Key) && boss.Partners.Contains(r2.Key) && r1.Partner==boss.Key && r2.Partner==boss.Key,"A Claude session that started Codex runs is joined to each run");
+                Check(thread!=null && thread.Partner=="" && !boss.Partners.Contains(thread.Key),"A Codex app thread is not anyone's subcontract");
+                File.WriteAllText(bossLog,shell(DateTime.UtcNow,"python workspace/scripts/codex_illust_batch.py --root work talk_3"),new UTF8Encoding(false));
+                Check(any("run-one").Partner=="","A run that started before the command is not its subcontract");
+                foreach(string f in new[] { bossReg,bossLog,run1,run2,app }) File.Delete(f);
                 foreach(string f in new[] { spare,host,job }) File.Delete(f);
             }
             Check(Navigator.Open(new Session { Provider="Claude",Demo=true })=="","Preview sessions never navigate");
@@ -160,10 +236,22 @@ namespace DeskMates {
             Check(StudioWindow.RowFor(Phase.Approval,6,0,false)==3 && StudioWindow.RowFor(Phase.Approval,7,0,false)==3,"Permission request holds still when Windows animations are off");
             Check(StudioWindow.RowFor(Phase.Approval,0,0,true)!=StudioWindow.RowFor(Phase.Approval,0,1,true),"Neighbouring permission requests do not wave in lockstep");
             Check(StudioWindow.RowFor(Phase.Working,6,0,true)==0 && StudioWindow.RowFor(Phase.Done,6,0,true)==1 && StudioWindow.RowFor(Phase.NeedsInput,6,0,true)==1 && StudioWindow.RowFor(Phase.Idle,6,0,true)==2 && StudioWindow.RowFor(Phase.Unknown,6,0,true)==0,"Other states keep their 0.3 poses");
+            // 0.3.6: chatting turns toward the partner's side; a permission prompt or a question still shows its own pose.
+            Check(StudioWindow.PoseRow(Phase.Working,0,0,true,-1)==StudioWindow.RowTalkLeft && StudioWindow.PoseRow(Phase.Done,0,0,true,1)==StudioWindow.RowTalkRight
+                && StudioWindow.PoseRow(Phase.Idle,0,0,true,1)==StudioWindow.RowTalkRight,"A desk talking to its left or right neighbour turns that way");
+            Check(StudioWindow.PoseRow(Phase.Approval,0,0,true,1)==StudioWindow.RowFor(Phase.Approval,0,0,true) && StudioWindow.PoseRow(Phase.NeedsInput,0,0,true,-1)==StudioWindow.RowHand
+                && StudioWindow.PoseRow(Phase.Working,0,0,true,0)==StudioWindow.RowWork,"Waiting for the user wins over chatting, and no partner keeps the usual pose");
+            var row3=new List<Session> { new Session { Id="x",Provider="Claude",Partner="Claude:z" }, new Session { Id="y",Provider="Claude" }, new Session { Id="z",Provider="Claude",Partner="Claude:x" } };
+            var pairs=StudioWindow.TalkPairs(row3);
+            Check(pairs.Count==1 && pairs[0].Key==0 && pairs[0].Value==2 && StudioWindow.TalkPairs(new List<Session> { new Session { Id="x",Provider="Claude",Partner="Claude:gone" } }).Count==0,"Desks on the same page are joined once; a partner on another page is not");
+            System.Drawing.RectangleF leftBubble=StudioWindow.ChatBubbleRect(240,-1), rightBubble=StudioWindow.ChatBubbleRect(240,1);
+            Check(leftBubble.Right<240+110 && rightBubble.Left>240+110 && leftBubble.Left>=240 && rightBubble.Right<=240+StudioWindow.SlotWidth,"The speech bubble sits on the partner's side, inside its own desk");
+            var demoPair=Monitor.DemoSessions();
+            Check(demoPair[4].Partner==demoPair[5].Key && demoPair[5].Partner==demoPair[4].Key,"The motion preview shows desks 5 and 6 chatting");
             using(var sheetStream=typeof(Tests).Assembly.GetManifestResourceStream("DeskMates.assets.characters.png"))
             using(var sheet=sheetStream==null?null:System.Drawing.Image.FromStream(sheetStream)) {
                 bool square=sheet!=null && sheet.Height%StudioWindow.AtlasRows==0 && sheet.Width%(sheet.Height/StudioWindow.AtlasRows)==0;
-                Check(square && StudioWindow.CharacterCount(sheet.Width,sheet.Height)==12,"Embedded sheet has 12 characters in five rows of square cells"+(sheet==null?" (missing)":" ("+sheet.Width+"x"+sheet.Height+")"));
+                Check(square && StudioWindow.CharacterCount(sheet.Width,sheet.Height)==12,"Embedded sheet has 12 characters in seven rows of square cells"+(sheet==null?" (missing)":" ("+sheet.Width+"x"+sheet.Height+")"));
             }
             Check(L10n.Table.Count>=100,"Translation table loads from the embedded file");
             var missingText=L10n.Table.Where(kv=>L10n.Languages.Any(l=>!kv.Value.ContainsKey(l) || String.IsNullOrEmpty(kv.Value[l]))).Select(kv=>kv.Key).ToList();

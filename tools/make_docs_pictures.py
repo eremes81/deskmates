@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CELL = 362
-ROWS = ["작업 중", "완료(손 들기)", "쉬는 중", "권한 요청 ①", "권한 요청 ②"]
+ROWS = ["작업 중", "완료(손 들기)", "쉬는 중", "권한 요청 ①", "권한 요청 ②", "이야기(왼쪽)", "이야기(오른쪽)"]
 BG = (22, 40, 60, 255)
 
 

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 namespace DeskMates {
@@ -16,6 +17,21 @@ namespace DeskMates {
         // Claude only (0.3.4): a background session ("kind": "bg") and its job id, the id `claude attach` takes.
         public string Job = "";
         public bool Background, Unwatched;
+        // Claude only (0.3.6): messages between sessions. Pipe = this session's message address ("messagingSocketPath");
+        // AltPipe = the address of a background job merged into this desk. PeerKey/PeerName/PeerAt = who it last
+        // messaged or heard from, and when. Partner = the Key of the desk it is talking with right now ("" = none).
+        public string Pipe = "", AltPipe = "", PeerKey = "", PeerName = "", Partner = "";
+        public DateTime PeerAt = DateTime.MinValue;
+        // 0.3.6: every desk it is talking with (a Claude session can hand work to several Codex runs); Partner = the latest.
+        public List<string> Partners = new List<string>();
+        // 0.3.6: every name this desk has had while the app watched it (a new session starts with a generated name and is
+        // renamed after its title soon after), its remote id ("session_…"), its session id. A message names whatever was current.
+        public List<string> Aliases = new List<string>();
+        public string Bridge = "";
+        // 0.3.6: Codex only — "exec" for a run started by a command (a subcontract), and when it started.
+        // Claude only — when it last ran a Codex subcontract command.
+        public string Source = "";
+        public DateTime Started = DateTime.MinValue, SubcontractAt = DateTime.MinValue;
         public int Pid;
         public Phase State = Phase.Unknown;
         public DateTime Updated = DateTime.MinValue;
@@ -41,6 +57,30 @@ namespace DeskMates {
     public sealed class Transcript {
         public Session Value;
         string inputCall = "";
+        // 0.3.6 (measured with Claude Code 2.1.349 ~ 2.1.353): a message sent to another session is a SendMessage tool call
+        // whose "to" is that session's name or address; a message received starts with this tag.
+        static readonly Regex PeerTag = new Regex("<cross-session-message\\b[^>]*>");
+        static readonly Regex PeerFrom = new Regex("\\bfrom=\"([^\"]*)\"");
+        static readonly Regex PeerFromName = new Regex("\\bfrom-name=\"([^\"]*)\"");
+        // 0.3.6: a shell command that starts a Codex run: "codex exec …" (codex, codex.cmd, codex.exe) or python running the
+        // team's batch tool. Reading the tool's file (Get-Content, grep …) does not count.
+        static readonly Regex SubcontractCommand = new Regex("(\\bcodex(\\.cmd|\\.exe)?[\"']?\\s+exec\\b|\\bpython[0-9.]*(\\.exe)?[\"']?\\s[^\\r\\n|;&]*codex_illust_batch\\.py)", RegexOptions.IgnoreCase);
+        void Peer(string key,string name,DateTime time) {
+            if (time != DateTime.MinValue && time < Value.PeerAt) return;
+            Value.PeerKey = key ?? ""; Value.PeerName = name ?? "";
+            if (time != DateTime.MinValue) Value.PeerAt = time;
+        }
+        // Only the head of a user record is looked at, and only for the tag: never the message itself.
+        static string UserHead(Dictionary<string, object> d) {
+            object content = Json.Get(Json.Obj(d,"message"),"content");
+            string text = content as string;
+            if (text == null) {
+                var parts = content as object[];
+                var first = parts == null ? null : parts.OfType<Dictionary<string, object>>().FirstOrDefault(p => Json.Text(p,"type") == "text");
+                text = first == null ? "" : Json.Text(first,"text");
+            }
+            return text.Length > 300 ? text.Substring(0,300) : text;
+        }
         public Transcript(string provider) { Value = new Session { Provider = provider }; }
         void Set(Phase state, string evidence, DateTime time) {
             Value.State = state; Value.Evidence = evidence;
@@ -54,7 +94,11 @@ namespace DeskMates {
             if (Value.Provider == "Codex") {
                 var p = Json.Obj(d,"payload"); string sub = Json.Text(p,"type");
                 if (type == "session_meta") {
-                    Value.Id = Json.Text(p,"id"); Value.Directory = Json.Text(p,"cwd"); return;
+                    Value.Id = Json.Text(p,"id"); Value.Directory = Json.Text(p,"cwd");
+                    // 0.3.6 (Codex 0.179.0): a run started by "codex exec" says source "exec" (originator "codex_exec").
+                    Value.Source = Json.Text(p,"source"); if (Value.Source.Length == 0 && Json.Text(p,"originator") == "codex_exec") Value.Source = "exec";
+                    Value.Started = Json.Time(p,"timestamp"); if (Value.Started == DateTime.MinValue) Value.Started = time;
+                    return;
                 }
                 if (type == "turn_context" && Value.Directory.Length == 0) Value.Directory = Json.Text(p,"cwd");
                 if (type == "event_msg") {
@@ -81,7 +125,27 @@ namespace DeskMates {
                 string cwd = Json.Text(d,"cwd"); if (cwd.Length > 0) Value.Directory = cwd;
                 if (type == "ai-title") { Value.Title = Json.Text(d,"aiTitle"); return; }
                 if (type == "custom-title") { Value.Title = Json.Text(d,"customTitle"); return; }
-                if (type == "user") Set(Phase.Working,L10n.T("ev.claude_user"),time);
+                if (type == "assistant") {
+                    foreach (var c in Json.Items(Json.Obj(d,"message"),"content")) {
+                        if (Json.Text(c,"type") != "tool_use") continue;
+                        string tool = Json.Text(c,"name");
+                        if (tool == "SendMessage") {
+                            string to = Json.Text(Json.Obj(c,"input"),"to");
+                            if (to.Length > 0) Peer(to,"",time);
+                        } else if ((tool == "Bash" || tool == "PowerShell") && time != DateTime.MinValue && time > Value.SubcontractAt
+                            && SubcontractCommand.IsMatch(Json.Text(Json.Obj(c,"input"),"command"))) {
+                            Value.SubcontractAt = time; // only whether it starts a Codex run; the command itself is not kept
+                        }
+                    }
+                }
+                if (type == "user") {
+                    var tag = PeerTag.Match(UserHead(d));
+                    if (tag.Success && tag.Index < 120) {
+                        var from = PeerFrom.Match(tag.Value); var name = PeerFromName.Match(tag.Value);
+                        Peer(from.Success ? from.Groups[1].Value : "",name.Success ? name.Groups[1].Value : "",time);
+                    }
+                    Set(Phase.Working,L10n.T("ev.claude_user"),time);
+                }
                 if (type == "assistant") {
                     var msg = Json.Obj(d,"message"); string stop = Json.Text(msg,"stop_reason");
                     if (stop == "end_turn") Set(Phase.Done,L10n.T("ev.claude_end"),time);
@@ -171,6 +235,7 @@ namespace DeskMates {
         public List<Session> Scan(DateTime now) {
             if (resetRequested) { resetRequested=false; cache.Clear(); discovered=DateTime.MinValue; }
             var result = new List<Session>(); int errors=0;
+            var codexDesks = new List<Session>();
             try { if ((now-discovered).TotalSeconds>=20) Discover(now); } catch { errors++; }
             foreach(string path in codexPaths) {
                 try {
@@ -184,7 +249,7 @@ namespace DeskMates {
                     if (s.State==Phase.NeedsInput && (now-s.Updated).TotalMinutes>30) {
                         s.State=Phase.Unknown; s.Evidence=L10n.T("ev.stale_input");
                     }
-                    FillTitle(s); result.Add(s);
+                    FillTitle(s); result.Add(s); codexDesks.Add(s);
                 } catch { errors++; }
             }
             string projects=Path.Combine(ClaudeRoot,"projects");
@@ -208,6 +273,7 @@ namespace DeskMates {
                     s.Name=Json.Text(registry,"name"); s.Entrypoint=Json.Text(registry,"entrypoint");
                     string job=Json.Text(registry,"jobId");
                     s.Job=job; s.Background=Json.Text(registry,"kind")=="bg"; s.Unwatched=IsTrue(registry,"unwatched");
+                    s.Pipe=Json.Text(registry,"messagingSocketPath"); s.Bridge=Json.Text(registry,"bridgeSessionId");
                     // 0.3.3: before the log has a title, the registry name is the session name; a bare job id is not.
                     if(s.Title.Length==0 && s.Name.Length>0 && !s.Name.Equals(job,StringComparison.OrdinalIgnoreCase)
                         && !id.StartsWith(s.Name,StringComparison.OrdinalIgnoreCase)) s.Title=s.Name;
@@ -247,18 +313,99 @@ namespace DeskMates {
                 if(!jobs.TryGetValue(pair.Value,out job) || ReferenceEquals(job,host)) continue;
                 host.State=job.State; host.Evidence=job.Evidence; host.Updated=job.Updated;
                 if(job.Title.Length>0) host.Title=job.Title;
+                // 0.3.6: the job carries on the conversation, so its messages and its address belong to this desk too.
+                host.AltPipe=job.Pipe; // a new list: the host's list may be shared with the cached log reading
+                host.Aliases=host.Aliases.Concat(new[]{ job.Name, job.Title, job.Id, job.Bridge }.Where(n=>!String.IsNullOrEmpty(n))).ToList();
+                if(job.PeerAt>host.PeerAt) { host.PeerKey=job.PeerKey; host.PeerName=job.PeerName; host.PeerAt=job.PeerAt; }
                 claude.Remove(job);
             }
             // 0.3.4: a background session that nobody is attached to ("unwatched": true; the flag goes away while a
             // `claude attach` terminal shows it and comes back when that terminal closes) leaves its desk while it waits idle.
             // It is still running, so it sits down again when it works, asks for permission or input, or has just finished.
             claude.RemoveAll(IsHiddenJob);
-            foreach(var s in claude) { FillTitle(s); result.Add(s); }
+            foreach(var s in claude) FillTitle(s);
+            Remember(claude);
+            Pair(claude,now);
+            Subcontracts(claude,codexDesks,now);
+            result.AddRange(claude);
             Scanned=now;
             HealthBad=errors>0; Health=errors>0 ? L10n.F("health.errors",errors) : L10n.T("health.ok");
             return result.OrderBy(s=>Rank(s.State)).ThenByDescending(s=>s.LiveProcess).ThenByDescending(s=>s.Updated).Take(48).ToList();
         }
         public static bool IsHiddenJob(Session s) { return s.Background && s.Unwatched && s.State==Phase.Idle; }
+
+        // 0.3.6: two desks talk while either has messaged the other in the last TalkSeconds.
+        // A message names its target by session name ("to": "<name>", sometimes "<name> [ref]") or by address
+        // ("uds:<messagingSocketPath>"); a received message names its sender's address and name.
+        public const int TalkSeconds = 120;
+        static readonly Regex RefSuffix = new Regex("^(.*\\S)\\s+\\[[0-9A-Za-z]+\\]$");
+        static string PlainName(string s) { s=(s??"").Trim(); var m=RefSuffix.Match(s); return m.Success?m.Groups[1].Value:s; }
+        static string PipeOf(string s) {
+            s=(s??"").Trim(); if(s.StartsWith("uds:",StringComparison.OrdinalIgnoreCase)) s=s.Substring(4);
+            return s.Replace('/','\\').TrimEnd('\\').ToLowerInvariant();
+        }
+        // Names seen per live desk, kept while the app runs (Scan runs on one thread at a time).
+        readonly Dictionary<string,HashSet<string>> seenNames=new Dictionary<string,HashSet<string>>();
+        void Remember(List<Session> desks) {
+            var live=new HashSet<string>();
+            foreach(var s in desks) {
+                live.Add(s.Key);
+                HashSet<string> names; if(!seenNames.TryGetValue(s.Key,out names)) seenNames[s.Key]=names=new HashSet<string>();
+                foreach(string n in new[]{ s.Name,s.Title,s.Bridge }.Concat(s.Aliases)) if(!String.IsNullOrEmpty(n)) names.Add(PlainName(n));
+                s.Aliases=names.ToList();
+            }
+            foreach(var k in seenNames.Keys.Where(k=>!live.Contains(k)).ToList()) seenNames.Remove(k);
+        }
+        static bool NameMatches(Session t,string n) {
+            n=PlainName(n);
+            if(n.Length==0) return false;
+            if(n==PlainName(t.Name) || n==t.Title || t.Aliases.Contains(n)) return true;
+            // a session id, whole or its first 8 or more characters, or the remote id
+            return (n.Length>=8 && t.Id.StartsWith(n,StringComparison.OrdinalIgnoreCase)) || (t.Bridge.Length>0 && n.Equals(t.Bridge,StringComparison.OrdinalIgnoreCase));
+        }
+        public static bool Addresses(Session t,string key,string name) {
+            if((key??"").StartsWith("uds:",StringComparison.OrdinalIgnoreCase)) {
+                string p=PipeOf(key);
+                if(p.Length>0 && (p==PipeOf(t.Pipe) || p==PipeOf(t.AltPipe))) return true;
+            } else if(NameMatches(t,key)) return true;
+            return !String.IsNullOrEmpty(name) && NameMatches(t,name);
+        }
+        public static void Pair(List<Session> sessions,DateTime now) {
+            var since=new Dictionary<string,DateTime>();
+            foreach(var s in sessions) { s.Partner=""; s.Partners=new List<string>(); } // a new list: cached copies share the old one
+            foreach(var s in sessions) {
+                if(s.PeerAt==DateTime.MinValue || (now-s.PeerAt).TotalSeconds>TalkSeconds) continue;
+                var t=sessions.FirstOrDefault(x=>!ReferenceEquals(x,s) && Addresses(x,s.PeerKey,s.PeerName));
+                if(t==null) continue; // a subagent, or a session that is not on a desk
+                Link(s,t,s.PeerAt,since); Link(t,s,s.PeerAt,since);
+            }
+        }
+        static void Link(Session a,Session b,DateTime at,Dictionary<string,DateTime> since) {
+            if(!a.Partners.Contains(b.Key)) a.Partners.Add(b.Key);
+            DateTime old; if(since.TryGetValue(a.Key,out old) && old>=at) return;
+            since[a.Key]=at; a.Partner=b.Key;
+        }
+        // 0.3.6: a Codex run started by a command ("exec") belongs to the Claude session that ran a Codex command last
+        // before it started (within an hour). They talk while the run works and for TalkSeconds after its last record.
+        // Finished runs leave ~/.codex/sessions for archived_sessions, so their desks go away on their own.
+        public static void Subcontracts(List<Session> claude,List<Session> codex,DateTime now) {
+            var since=new Dictionary<string,DateTime>();
+            foreach(var c in codex) { c.Partner=""; c.Partners=new List<string>(); }
+            foreach(var s in claude) since[s.Key]=s.Partner.Length>0?s.PeerAt:DateTime.MinValue;
+            foreach(var c in codex) {
+                if(c.Source!="exec" || c.Started==DateTime.MinValue) continue;
+                bool live=c.State==Phase.Working || c.State==Phase.NeedsInput || (now-c.Updated).TotalSeconds<=TalkSeconds;
+                if(!live) continue;
+                Session boss=null;
+                foreach(var s in claude) {
+                    if(s.SubcontractAt==DateTime.MinValue || s.SubcontractAt>c.Started.AddSeconds(5) || (c.Started-s.SubcontractAt).TotalMinutes>60) continue;
+                    if(boss==null || s.SubcontractAt>boss.SubcontractAt) boss=s;
+                }
+                if(boss==null) continue;
+                DateTime at=c.Updated>c.Started?c.Updated:c.Started;
+                Link(boss,c,at,since); Link(c,boss,at,since);
+            }
+        }
         public static int Rank(Phase state) { return state==Phase.NeedsInput || state==Phase.Approval ? 0 : state==Phase.Working ? 1 : state==Phase.Done ? 2 : 3; }
         static void FillTitle(Session s) {
             if(s.Title.Length==0) s.Title=s.Directory.Length>0 ? Path.GetFileName(s.Directory.TrimEnd('\\','/')) : L10n.T("session.untitled");
@@ -271,8 +418,9 @@ namespace DeskMates {
                 new Session { Id="demo-3",Provider="Codex",Title=L10n.T("demo.title.3"),State=Phase.Idle,Demo=true,Evidence=L10n.T("demo.evidence") },
                 // Only Claude Code permission prompts are detected (0.3.2), so the permission preview is a Claude session.
                 new Session { Id="demo-4",Provider="Claude",Title=L10n.T("demo.title.4"),State=Phase.Approval,Demo=true,Evidence=L10n.T("demo.evidence_approval") },
-                new Session { Id="demo-5",Provider="Claude",Title=L10n.T("demo.title.5"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence") },
-                new Session { Id="demo-6",Provider="Codex",Title=L10n.T("demo.title.6"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence") }
+                // 0.3.6: desks 5 and 6 are messaging each other (only Claude Code sessions message each other).
+                new Session { Id="demo-5",Provider="Claude",Title=L10n.T("demo.title.5"),State=Phase.Done,Demo=true,Evidence=L10n.T("demo.evidence"),Partner="Claude:demo-6" },
+                new Session { Id="demo-6",Provider="Claude",Title=L10n.T("demo.title.6"),State=Phase.Working,Demo=true,Evidence=L10n.T("demo.evidence"),Partner="Claude:demo-5" }
             };
         }
     }

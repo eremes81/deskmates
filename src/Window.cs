@@ -14,8 +14,10 @@ namespace DeskMates {
         // Layout is drawn in logical pixels. One desk = 220 wide; the scene keeps a 20 px margin on each side.
         // 4 desks = 920, the 0.1 size. Dragging the left or right edge snaps the width to whole desks.
         public const int SlotWidth = 220, SceneMargin = 20, MinSlots = 3, MaxSlotsCap = 12, BaseWidth = 920;
-        // Sprite sheet rows: work, raised hand, rest, then (0.3.2) the permission request in two frames.
-        public const int AtlasRows = 5, RowWork = 0, RowHand = 1, RowRest = 2, RowPermission = 3;
+        // Sprite sheet rows: work, raised hand, rest, then (0.3.2) the permission request in two frames,
+        // then (0.3.6) chatting with the desk on the left and with the desk on the right.
+        public const int AtlasRows = 7, RowWork = 0, RowHand = 1, RowRest = 2, RowPermission = 3, RowTalkLeft = 5, RowTalkRight = 6;
+        static readonly Color TalkOrange = Color.FromArgb(247,148,40);
         const float CompactScale = 0.8f;
 
         readonly Monitor monitor;
@@ -66,6 +68,25 @@ namespace DeskMates {
             if(state==Phase.Done || state==Phase.NeedsInput) return RowHand;
             if(state==Phase.Idle || state==Phase.Interrupted) return RowRest;
             return RowWork;
+        }
+        // 0.3.6: two desks messaging each other turn toward each other (talk = -1 partner on the left, +1 on the right).
+        // Waiting for the user (a permission prompt or a question) still shows its own pose: that is what the desk is for.
+        public static int PoseRow(Phase state,int frame,int identity,bool animate,int talk) {
+            if(talk!=0 && state!=Phase.Approval && state!=Phase.NeedsInput) return talk<0?RowTalkLeft:RowTalkRight;
+            return RowFor(state,frame,identity,animate);
+        }
+        // Which desks on the current page talk to each other: pairs of slot indexes, the left one first.
+        public static List<KeyValuePair<int,int>> TalkPairs(IList<Session> onPage) {
+            var at=new Dictionary<string,int>(); for(int i=0;i<onPage.Count;i++) at[onPage[i].Key]=i;
+            var pairs=new List<KeyValuePair<int,int>>();
+            for(int i=0;i<onPage.Count;i++) {
+                var mates=new List<string>(onPage[i].Partners); if(onPage[i].Partner.Length>0) mates.Add(onPage[i].Partner);
+                foreach(string mate in mates) {
+                    int j; if(!at.TryGetValue(mate,out j) || j==i) continue;
+                    var p=new KeyValuePair<int,int>(Math.Min(i,j),Math.Max(i,j)); if(!pairs.Contains(p)) pairs.Add(p);
+                }
+            }
+            return pairs;
         }
         public static int LogicalWidthFor(int desks) { return SceneMargin*2+desks*SlotWidth; }
         public static int SlotsForWidth(int pixels,float zoom,int max) {
@@ -287,6 +308,7 @@ namespace DeskMates {
             if(i>=0) {
                 var s=Sessions[page*slots+i]; text=s.Title+"\n"+s.Provider+" · "+Label(s.State)+"\n"+s.Evidence;
                 if(s.Directory.Length>0) text+="\n"+s.Directory;
+                if(s.Partner.Length>0) { var mate=Sessions.FirstOrDefault(x=>x.Key==s.Partner); if(mate!=null) text+="\n"+L10n.F("ui.talking",mate.Title); }
                 string hint=Navigator.Hint(s); if(hint.Length>0) text+="\n"+hint;
             }
             if(text!=hover) { tip.SetToolTip(this,text); hover=text; }
@@ -371,11 +393,16 @@ namespace DeskMates {
                 TextAt(g,L10n.F("ui.empty.line2",L10n.T("ui.mode.preview")),(w-680)/2,229,680,26,12,Color.FromArgb(207,228,240),FontStyle.Regular,true);
             }
             int countOnPage=Math.Max(0,Math.Min(slots,Sessions.Count-page*slots));
+            var pairs=TalkPairs(Sessions.Skip(page*slots).Take(countOnPage).ToList());
             for(int i=0;i<countOnPage;i++) {
                 int index=page*slots+i; Session s=Sessions[index]; int identity;
                 if(preview) identity=demoFaces.Length>0?demoFaces[index%demoFaces.Length]:index%characters; else if(!identities.TryGetValue(s.Key,out identity)) identity=index%characters;
-                DrawDesk(g,s,SceneMargin+i*SlotWidth,identity,i==selected);
+                // Face the latest partner when it is on this page, otherwise any partner on this page.
+                int talk=0; foreach(var p in pairs) { if(p.Key==i) talk=1; else if(p.Value==i) talk=-1; }
+                for(int j=0;j<countOnPage;j++) if(j!=i && s.Partner.Length>0 && Sessions[page*slots+j].Key==s.Partner) talk=j<i?-1:1;
+                DrawDesk(g,s,SceneMargin+i*SlotWidth,identity,i==selected,talk);
             }
+            foreach(var p in pairs) DrawTalkLink(g,SceneMargin+p.Key*SlotWidth,SceneMargin+p.Value*SlotWidth);
             DrawGrips(g,w);
             if(!compact) {
                 using(var b=new SolidBrush(Color.FromArgb(16,36,58))) g.FillRectangle(b,0,360,w,70);
@@ -399,7 +426,44 @@ namespace DeskMates {
                 foreach(float x in new[]{5f,9f,w-9f,w-5f}) g.DrawLine(p,x,188,x,228);
             }
         }
-        void DrawDesk(Graphics g,Session s,float x,int identity,bool chosen) {
+        // 0.3.6: an orange dashed arch over the two speech bubbles of desks that are messaging each other.
+        // The dashes run from the left desk to the right one while Windows animations are on.
+        void DrawTalkLink(Graphics g,float xa,float xb) {
+            float a=xa+109, b=xb+109, top=62, y=73;
+            using(var path=new GraphicsPath()) {
+                path.AddBezier(a,y,a,top,a+12,top,a+26,top);
+                path.AddLine(a+26,top,b-26,top);
+                path.AddBezier(b-26,top,b-12,top,b,top,b,y);
+                using(var p=new Pen(TalkOrange,2.2f)) {
+                    p.DashPattern=new[]{2.6f,1.7f};
+                    if(SystemInformation.IsMenuAnimationEnabled) p.DashOffset=-(frame%9)*0.48f;
+                    g.DrawPath(p,path);
+                }
+            }
+            using(var dot=new SolidBrush(TalkOrange)) { g.FillEllipse(dot,a-3.5f,y-4,7,7); g.FillEllipse(dot,b-3.5f,y-4,7,7); }
+        }
+        // 0.3.6: a small "..." speech bubble beside the head, on the side of the desk being talked to (left or right),
+        // its tail pointing back at the speaker. The dots appear one, two, three in turn while Windows animations are on.
+        public static RectangleF ChatBubbleRect(float x,int talk) {
+            const float w=50,h=28,top=120;
+            return new RectangleF(talk<0?x+6:x+SlotWidth-6-w,top,w,h);
+        }
+        void DrawChatBubble(Graphics g,float x,int talk,int identity) {
+            RectangleF r=ChatBubbleRect(x,talk);
+            PointF[] tail=talk<0
+                ? new[]{ new PointF(r.Right-17,r.Bottom-1),new PointF(r.Right-5,r.Bottom-1),new PointF(r.Right+5,r.Bottom+10) }
+                : new[]{ new PointF(r.Left+17,r.Bottom-1),new PointF(r.Left+5,r.Bottom-1),new PointF(r.Left-5,r.Bottom+10) };
+            Color ink=Color.FromArgb(52,56,66);
+            using(var fill=new SolidBrush(Color.White)) using(var ring=new Pen(ink,1.6f)) using(var p=Rounded(r,11)) {
+                ring.LineJoin=LineJoin.Round;
+                g.FillPolygon(fill,tail); g.DrawLine(ring,tail[1],tail[2]); g.DrawLine(ring,tail[2],tail[0]);
+                g.FillPath(fill,p); g.DrawPath(ring,p);
+                using(var gap=new Pen(Color.White,2.4f)) g.DrawLine(gap,tail[0].X+(talk<0?1.5f:-1.5f),r.Bottom-1,tail[1].X+(talk<0?-1.5f:1.5f),r.Bottom-1); // opens the bubble into its tail
+            }
+            int shown=SystemInformation.IsMenuAnimationEnabled ? 1+(frame/5+identity)%3 : 3;
+            using(var b=new SolidBrush(ink)) for(int i=0;i<shown;i++) g.FillEllipse(b,r.X+r.Width/2-13+i*10,r.Y+r.Height/2-3,6,6);
+        }
+        void DrawDesk(Graphics g,Session s,float x,int identity,bool chosen,int talk) {
             Color accent=Accent(s.State);
             float bubbleY=73;
             if(chosen) {
@@ -407,17 +471,22 @@ namespace DeskMates {
             }
             using(var shadow=new SolidBrush(Color.FromArgb(55,4,20,36))) using(var p=Rounded(new RectangleF(x+19,bubbleY+3,182,34),15)) g.FillPath(shadow,p);
             using(var fill=new SolidBrush(Color.FromArgb(255,250,240))) using(var p=Rounded(new RectangleF(x+18,bubbleY,182,34),15)) g.FillPath(fill,p);
+            if(talk!=0) using(var ring=new Pen(TalkOrange,1.8f)) using(var p=Rounded(new RectangleF(x+18,bubbleY,182,34),15)) g.DrawPath(ring,p);
             using(var b=new SolidBrush(Color.FromArgb(255,250,240))) g.FillPolygon(b,new []{new PointF(x+101,bubbleY+32),new PointF(x+112,bubbleY+42),new PointF(x+119,bubbleY+32)});
             using(var b=new SolidBrush(accent)) g.FillEllipse(b,x+31,bubbleY+13,7,7);
             TextAt(g,s.Provider+" · "+Label(s.State),x+45,bubbleY+6,148,24,12,accent,FontStyle.Bold,true);
-            int row=RowFor(s.State,frame,identity,SystemInformation.IsMenuAnimationEnabled);
+            bool animate=SystemInformation.IsMenuAnimationEnabled;
+            int row=PoseRow(s.State,frame,identity,animate,talk);
             float sw=atlas.Width/(float)characters,sh=atlas.Height/(float)AtlasRows;
             RectangleF src=new RectangleF(identity*sw,row*sh,sw,sh);
-            float bounce=s.State==Phase.Working && SystemInformation.IsMenuAnimationEnabled?(float)Math.Sin(frame*.65+identity)*.8f:0;
+            bool talking=row==RowTalkLeft || row==RowTalkRight;
+            float bounce=!animate?0:talking?(float)Math.Sin(frame*.9+identity)*1.1f:s.State==Phase.Working?(float)Math.Sin(frame*.65+identity)*.8f:0;
             RectangleF dest=new RectangleF(x+3,115+bounce,214,214);
             g.DrawImage(atlas,dest,src,GraphicsUnit.Pixel);
+            if(talking) DrawChatBubble(g,x,talk,identity);
             // While the paper is raised beside the face the badge would cover it, so the "!" shows on the other frame only.
-            if(s.State==Phase.Done || (s.State==Phase.Approval && row==RowPermission) || s.State==Phase.NeedsInput) {
+            // While chatting the gesturing hand is where the check badge would go, so "done" shows only in the bubble.
+            if((s.State==Phase.Done && !talking) || (s.State==Phase.Approval && row==RowPermission) || s.State==Phase.NeedsInput) {
                 float badgeY=192+(s.State==Phase.Done?0:(float)Math.Sin(frame*.18)*2);
                 using(var b=new SolidBrush(Color.FromArgb(255,250,240))) g.FillEllipse(b,x+180,badgeY,27,27);
                 if(s.State==Phase.Done) { using(var p=new Pen(accent,3)) { p.StartCap=p.EndCap=LineCap.Round; g.DrawLines(p,new[]{new PointF(x+187,badgeY+13),new PointF(x+192,badgeY+18),new PointF(x+200,badgeY+9)}); } }
@@ -516,6 +585,34 @@ namespace DeskMates {
                         for(int y=w.Px(115);y<w.Px(329) && !differ;y+=2) for(int x=w.Px(SceneMargin);x<w.Px(SceneMargin+SlotWidth) && !differ;x+=2) differ=first.GetPixel(x,y)!=second.GetPixel(x,y);
                         check(differ==SystemInformation.IsMenuAnimationEnabled,"Permission request alternates its two frames"+(SystemInformation.IsMenuAnimationEnabled?"":" (animations are off: holds one frame)"));
                     }
+                }
+                w.Close();
+            }
+            // 0.3.6: two live sessions that have just messaged each other face each other under an orange dashed arch.
+            string talkRegistry=Path.Combine(claudeDir,"sessions"), talkLogs=Path.Combine(claudeDir,"projects","ui-talk");
+            foreach(var f in Directory.GetFiles(talkRegistry)) File.Delete(f);
+            Directory.CreateDirectory(talkLogs);
+            var utf8=new System.Text.UTF8Encoding(false);
+            using(var me=System.Diagnostics.Process.GetCurrentProcess()) {
+                string start=me.StartTime.ToUniversalTime().ToFileTimeUtc().ToString();
+                foreach(var who in new[]{ new[]{"a","11110000-0000-4000-8000-0000000000aa","세션 가"}, new[]{"b","22220000-0000-4000-8000-0000000000bb","세션 나"} })
+                    File.WriteAllText(Path.Combine(talkRegistry,who[0]+".json"),"{\"pid\":"+me.Id+",\"procStart\":\""+start+"\",\"sessionId\":\""+who[1]+"\",\"name\":\""+who[2]+"\",\"cwd\":\"C:\\\\work\\\\demo\",\"status\":\"busy\"}",utf8);
+            }
+            File.WriteAllText(Path.Combine(talkLogs,"11110000-0000-4000-8000-0000000000aa.jsonl"),"{\"type\":\"assistant\",\"timestamp\":\""+DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",System.Globalization.CultureInfo.InvariantCulture)
+                +"\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"SendMessage\",\"input\":{\"to\":\"세션 나\",\"message\":\"m\"}}]}}\n",utf8);
+            using(var w=new StudioWindow(new Monitor(codexDir,claudeDir),false,new Settings(),false)) {
+                w.offscreenTest=true; w.ShowInTaskbar=false; w.Location=new Point(-6000,-6000);
+                w.Show(); w.Location=new Point(-6000,-6000);
+                DateTime until=DateTime.UtcNow.AddSeconds(10);
+                while((w.live.Count<2 || w.scanning) && DateTime.UtcNow<until) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
+                w.animation.Stop(); Application.DoEvents();
+                check(w.live.Count==2 && w.live[0].Partner==w.live[1].Key && w.live[1].Partner==w.live[0].Key,"Two live sessions that just messaged each other are paired");
+                w.Invalidate(); Application.DoEvents();
+                using(var b=new Bitmap(w.Width,w.Height)) {
+                    w.DrawToBitmap(b,new Rectangle(0,0,w.Width,w.Height)); b.Save(pictures+"-talk.png",ImageFormat.Png);
+                    int orange=0;
+                    for(int y=w.Px(56);y<w.Px(70);y++) for(int x=w.Px(SceneMargin+140);x<w.Px(SceneMargin+SlotWidth+80);x++) { Color c=b.GetPixel(x,y); if(c.R>200 && c.G>100 && c.G<190 && c.B<110) orange++; }
+                    check(orange>=40,"An orange dashed arch joins their speech bubbles ("+orange+" orange pixels)");
                 }
                 w.Close();
             }
